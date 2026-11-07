@@ -26,6 +26,8 @@
 #include <QFileInfo>
 #include <QFileDialog>
 #include <QHBoxLayout>
+#include <QScrollBar>
+#include <QScrollArea>
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QKeyEvent>
@@ -65,20 +67,44 @@ MainWindow::MainWindow(Database *db, const ContestInfo &contest, const ContestRu
     auto *vl = new QVBoxLayout(central);
     vl->setContentsMargins(6, 6, 6, 6);
 
-    auto *top = new QHBoxLayout;
-    m_entry = new EntryBar(m_rules, central);
-    auto *entryFrame = new QFrame(central);
+    // Entry line + CW keys + QSOs per band, in a horizontal scroll area: the window can always be
+    // maximised / shrunk to the screen width (small screens, big fonts); a scroll bar appears only
+    // when the screen is narrower than the entry line.
+    auto *topScroll = new QScrollArea(central);
+    topScroll->setFrameShape(QFrame::NoFrame);
+    topScroll->setWidgetResizable(true);
+    topScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    topScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    auto *topWidget = new QWidget(topScroll);
+    auto *top = new QHBoxLayout(topWidget);
+    top->setContentsMargins(0, 0, 0, 0);
+    m_entry = new EntryBar(m_rules, topWidget);
+    auto *entryFrame = new QFrame(topWidget);
     entryFrame->setFrameShape(QFrame::StyledPanel);
     auto *efl = new QVBoxLayout(entryFrame);
     efl->setContentsMargins(0, 0, 0, 0);
     efl->addWidget(m_entry);
     top->addWidget(entryFrame, 1, Qt::AlignTop);
-    m_bandSummary = new BandSummaryWidget(m_rules.bandNames(), central);
+    m_bandSummary = new BandSummaryWidget(m_rules.bandNames(), topWidget);
     top->addWidget(m_bandSummary, 0, Qt::AlignTop | Qt::AlignRight);
-    m_cwPanel = new CwPanel(central);
+    m_cwPanel = new CwPanel(topWidget);
     efl->addWidget(m_cwPanel);
     efl->setContentsMargins(0, 0, 6, 6);
-    vl->addLayout(top);
+    topScroll->setWidget(topWidget);
+    // height = the entry line, + the scroll bar only while it is shown
+    auto fitTopHeight = [topScroll, topWidget] {
+        const int sb = topScroll->horizontalScrollBar()->maximum() > 0
+                           ? topScroll->horizontalScrollBar()->sizeHint().height() : 0;
+        topScroll->setFixedHeight(topWidget->minimumSizeHint().height() + sb);
+    };
+    connect(topScroll->horizontalScrollBar(), &QScrollBar::rangeChanged, this, fitTopHeight);
+    fitTopHeight();
+    // the field that gets the focus is scrolled into view (Call, exchange…)
+    connect(qApp, &QApplication::focusChanged, topScroll, [topScroll, topWidget](QWidget *, QWidget *now) {
+        if (now && topWidget->isAncestorOf(now))
+            topScroll->ensureWidgetVisible(now, 8, 0);
+    });
+    vl->addWidget(topScroll);
 
     auto *searchRow = new QHBoxLayout;
     m_search = new QLineEdit(central);
@@ -121,6 +147,7 @@ MainWindow::MainWindow(Database *db, const ContestInfo &contest, const ContestRu
     vl->addWidget(m_view, 1);
     setCentralWidget(central);
     m_view->installEventFilter(this);             // TAB in the log goes back to Call
+    qApp->installEventFilter(this);               // ESC stops the CW wherever the focus is (as TLF)
 
     connect(m_view, &QTableView::clicked, this, [this](const QModelIndex &idx) {
         if (idx.column() == QsoLogModel::ColDelete)
@@ -957,6 +984,10 @@ void MainWindow::applyTrxConfig()
     delete m_trx;
     m_trx = nullptr;
     m_trxCfg = TrxConfig::load();
+    // serial CW keyer on the TRX port: Hamlib opens the rig with ptt_type = this line
+    const CwConfig cw = CwConfig::load();
+    if (cw.keyerType == "serial" && cw.useTrxPort)
+        m_trxCfg.cwKeyLine = cw.keyLine;
     m_trx = Trx::create(m_trxCfg, this);
     if (!m_trx) {
         m_trxLabel->setText(m_trxCfg.enabled() ? tr("TRX: <span style='color:#dc3545'>%1 not available</span>")
@@ -1122,6 +1153,19 @@ bool MainWindow::focusNextPrevChild(bool)
 
 bool MainWindow::eventFilter(QObject *obj, QEvent *ev)
 {
+    // As TLF (stoptx() in onechar()): ESC stops the CW and auto-CQ first, whatever has the focus
+    // in the main window (entry line, search, log, band / mode lists, F keys, contest windows,
+    // an open drop-down list). Not consumed: each widget then does its own ESC action.
+    if (ev->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(ev)->key() == Qt::Key_Escape
+        && QApplication::activeWindow() == this && obj->isWidgetType()) {
+        auto *ke = static_cast<QKeyEvent *>(ev);
+        // a key event not accepted is sent again to the parent widgets: one stop per key press
+        if (ke != m_lastEscEvent || ke->timestamp() != m_lastEscTime) {
+            m_lastEscEvent = ke;
+            m_lastEscTime = ke->timestamp();
+            stopCw();
+        }
+    }
     if (ev->type() == QEvent::KeyPress && (obj == m_search || obj == m_view)) {
         const int key = static_cast<QKeyEvent *>(ev)->key();
         if (obj == m_search && key == Qt::Key_Escape) {

@@ -117,6 +117,7 @@ bool Api::load(const std::vector<std::string> &candidates, std::string *error)
         get(a.rig_get_freq, "rig_get_freq", true);
         get(a.rig_set_freq, "rig_set_freq", true);
         get(a.rig_get_mode, "rig_get_mode", true);
+        get(a.rig_set_ptt, "rig_set_ptt", false);
         get(a.rig_strrmode, "rig_strrmode", true);
         get(a.rig_set_debug, "rig_set_debug", true);
         get(a.rig_load_all_backends, "rig_load_all_backends", true);

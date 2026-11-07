@@ -81,7 +81,23 @@ Check with Hamlib alone first (same folder): `rigctl -m 3073 -s 115200 -r COM5 f
 * Icom: USB driver from Icom (Silicon Labs CP210x), *CI-V USB Echo Back* OFF, *CI-V Transceive* ON.
 * Hamlib traces: `set QTLF_HAMLIB_DEBUG=5` then start `qtlf.exe` from that console.
 
-## 4. Configuration and data
+## 4. CW keyer on Windows
+
+*Configuration › Keyer*:
+
+* **WinKeyer** (K1EL WKUSB, WKmini, RigExpert TI-5000 "WinKey" port…): its own COM port (Device
+  Manager › Ports), nothing else to set. To diagnose, start qTLF from a console after
+  `set QTLF_WINKEYER_LOG=C:\temp\wk.txt`: every byte exchanged with the WinKeyer is logged.
+* **Serial port DTR / RTS**: qTLF makes the Morse and switches the line.
+  * on the **rig's USB port, shared with TRX control** (IC-7300, IC-9700, IC-705…): tick
+    *Use the TRX port*, key line **DTR**, and in the rig *USB Keying (CW)* = DTR, *USB SEND* = OFF.
+    TRX control must be Hamlib with the same COM port (a COM port can be opened by one program only).
+  * on a **dedicated port** (second USB-serial adapter + transistor / opto-coupler on DTR or RTS):
+    choose that COM port, *not* the TRX port.
+* Timing: speed (PARIS), weight, dash / dot ratio, element / letter / word spaces; button
+  *ITU standard* = 3 / 1 / 3 / 7. The keyer thread uses a 1 ms Windows timer (winmm).
+
+## 5. Configuration and data
 
 * Configuration: `%APPDATA%\qTLF\qTLF.ini`
 * Logs database: `%LOCALAPPDATA%\qTLF\qTLF\qtlf.sqlite`

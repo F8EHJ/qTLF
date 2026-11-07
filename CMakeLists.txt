@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(qTLF VERSION 0.9.3 DESCRIPTION "User-customizable contest logging software" LANGUAGES CXX)
+project(qTLF VERSION 0.10.0 DESCRIPTION "User-customizable contest logging software" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,6 +28,8 @@ set(SOURCES
     src/MainWindowCw.cpp
     src/CwConfig.cpp            src/CwConfig.h
     src/Keyer.cpp               src/Keyer.h
+    src/Morse.cpp               src/Morse.h
+    src/SerialPort.cpp          src/SerialPort.h
     src/CwPanel.cpp             src/CwPanel.h
     src/AboutDialog.cpp         src/AboutDialog.h
     src/RemoteFiles.cpp         src/RemoteFiles.h
@@ -66,8 +68,9 @@ endif()
 
 add_executable(qtlf ${SOURCES})
 
+find_package(Threads REQUIRED)        # std::thread (CW keyer threads)
 target_link_libraries(qtlf PRIVATE
-    Qt6::Widgets Qt6::Sql Qt6::Qml Qt6::Quick Qt6::QuickWidgets Qt6::Network)
+    Qt6::Widgets Qt6::Sql Qt6::Qml Qt6::Quick Qt6::QuickWidgets Qt6::Network Threads::Threads)
 
 # ---- user-interface translations: translations/qtlf_<code>.ts -> qtlf_<code>.qm built into the
 # program (resource :/i18n). English = the language of the sources. Needs Qt Linguist tools
@@ -95,6 +98,7 @@ target_compile_definitions(qtlf PRIVATE
 
 if(WIN32)
     set_target_properties(qtlf PROPERTIES WIN32_EXECUTABLE ON)
+    target_link_libraries(qtlf PRIVATE winmm)     # timeBeginPeriod: 1 ms timer for the serial CW keyer
 elseif(APPLE)
     set_target_properties(qtlf PROPERTIES MACOSX_BUNDLE ON
         MACOSX_BUNDLE_BUNDLE_NAME qTLF

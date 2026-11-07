@@ -46,7 +46,9 @@ L'interface existe en anglais, français, italien, allemand et espagnol (*Config
 * **Recherche intelligente** — `HA6`, `call:DL*`, `band:40`, `freq>7020`, `time>=06:30`,
   `date=2026-11-01`, `exch:YT7MM`, `tagged`, `is:dupe`, `is:invalid`, `-band:80m` … combinés en ET.
 * **QSO par bande** résumés dans un coin.
-* **Manipulateur CW** (cwdaemon en UDP) : messages F1–F12 avec macros, modes CQ / S&P avec une
+* **Manipulateur CW** — cwdaemon (UDP), WinKeyer K1EL, ou DTR / RTS d'un port série (dédié, ou le
+  port USB du poste partagé avec Hamlib, ex. IC-7300), durées réglables (PARIS, poids, rapport,
+  espaces) : messages F1–F12 avec macros, modes CQ / S&P avec une
   séquence ENTRÉE intelligente, auto-CQ (F12), vitesse ±1 WPM (PgUp/PgDn), DUPE → QSO B4 (F7),
   ÉCHAP arrête l'émission. Voir *Manipulateur CW* plus bas.
 * **Séparation nette programme / concours** : l'exécutable gère la saisie, le manipulateur, le log,
@@ -138,7 +140,7 @@ Où se trouvent les choses :
 |---|---|
 | ENTRÉE | Touche intelligente : message CW de l'étape en cours, enregistre en fin de séquence (voir plus bas) |
 | TAB | Seulement Call ⇄ échange reçu (pré-remplit l'échange) ; bouton Log → échange reçu ; ne quitte jamais la ligne de saisie |
-| ÉCHAP | Arrête toujours la CW (code stop du manipulateur, cwdaemon `<ESC>4`) et l'auto-CQ, puis : Call vide → efface Call + échange · Call rempli → efface Call · échange vide → retour à Call · échange rempli → efface l'échange |
+| ÉCHAP | Arrête toujours d'abord la CW (code stop du manipulateur, cwdaemon `<ESC>4`) et l'auto-CQ, où que soit le curseur (ligne de saisie, recherche, log, listes, touches F, fenêtres du concours — comme `stoptx()` de TLF), puis sur la ligne de saisie : Call vide → efface Call + échange · Call rempli → efface Call · échange vide → retour à Call · échange rempli → efface l'échange. *Configuration › Keyer › ESC only stops the CW* (TLF `ESC_STOPS_TX_ONLY`) : rien n'est effacé |
 | + | Bascule mode CQ / S&P |
 | F1 … F12 | Envoie le message CW ; F12 = auto-CQ marche/arrêt. Clic droit sur une touche › *Modify message…* |
 | PgUp / PgDn | Call vide : vitesse CW ±1 WPM. Call rempli : 2e chiffre du RST (curseur dans Call → RST envoyé, dans l'échange → RST reçu) |
@@ -160,20 +162,47 @@ Commandes tapées dans le champ Call : `7025` (QSY), `:band 40`, `:mode CW`, `:t
 
 ## Manipulateur CW
 
-*Configuration › Keyer* : type (*None* ou *cwdaemon*), adresse (`localhost`), port (`6789`), octets
-hexadécimaux envoyés à l'initialisation (ex. `1B 30` = remise à zéro de cwdaemon), vitesse par défaut
-(20 WPM), délai de l'auto-CQ (500–50000 ms, par pas de 500 — aussi par clic droit sur F12).
+*Configuration › Keyer*, quatre types de manipulateur :
+
+| Type | Qui manipule le poste | Réglages |
+|---|---|---|
+| **cwdaemon** (UDP, Linux) | cwdaemon (interface parallèle / série / USB) | adresse (`localhost`), port (`6789`), octets hexadécimaux à l'initialisation (ex. `1B 30` = remise à zéro) |
+| **WinKeyer** (K1EL WK2 / WK3, WKUSB, WKmini…) | le WinKeyer, depuis son propre port série (1200 bauds) | port série |
+| **Port série DTR / RTS** | qTLF lui-même : il fabrique le Morse et commute la ligne DTR ou RTS | port série (ou *Use the TRX port*), ligne DTR / RTS |
+| Aucun | — | — |
+
+Réglages communs : vitesse par défaut (WPM, mot standard **PARIS** = 50 unités de point : 1 point =
+1200 / WPM ms), **poids** −50…+50 % (comme cwdaemon : points et traits allongés de ce % d'un point,
+l'espace suivant raccourci d'autant), délai de l'auto-CQ (500–50000 ms, par pas de 500 — aussi par
+clic droit sur F12). Le manipulateur série a en plus le **rapport trait / point** (3), l'**espace
+entre éléments** (1), l'**espace entre lettres** (3) et l'**espace entre mots** (7), en points —
+valeurs par défaut = UIT-R M.1677-1, bouton *Norme UIT*. Le WinKeyer reçoit la vitesse, le poids et
+le rapport, et garde ses propres espacements.
+
+**Manipulateur série sur le port du TRX** (*Use the TRX port*) : le port USB du poste transporte à
+la fois les commandes CAT (Hamlib) et la manipulation — ex. **IC-7300 / IC-9700 / IC-705** : menu
+*SET › Connectors › USB Keying (CW)* = **DTR**, *USB SEND* = OFF, *CI-V USB Echo Back* = OFF. qTLF
+demande à Hamlib de commuter la ligne sur le port CAT qu'il a ouvert (« PTT » Hamlib de type DTR /
+RTS) et suspend la lecture de la fréquence pendant l'envoi : aucun échange CAT ne tombe entre deux
+éléments. Avec rigctld (modèle TRX 2), lancez rigctld avec `-P DTR` (ou `-P RTS`). Un port dédié
+(second adaptateur USB-série avec transistor ou optocoupleur sur DTR/RTS) fonctionne sans Hamlib.
+
+Le manipulateur série tourne dans son propre thread à haute priorité, avec un horaire absolu (une
+commutation en retard ne décale jamais les éléments suivants ; Windows : minuterie à 1 ms).
+Caractères : lettres (accents retirés), chiffres, `. , ? / = + - ' : ; ( ) " @` et les prosignes
+ci-dessous ; les autres caractères sont ignorés.
+
 Quand l'auto-CQ s'arrête (F12 à nouveau ou clic dessus, ÉCHAP, premier caractère tapé dans un Call
-vide, ENTRÉE, une autre touche F), la CW en cours d'émission est arrêtée aussi (`<ESC>4`).
+vide, ENTRÉE, une autre touche F), la CW en cours d'émission est arrêtée aussi.
 
 *Configuration › CW messages* (ou clic droit sur une touche) : F1–F12, CQ_TU_MSG (13) et S&P_TU_MSG (14).
 
-| Macro | | Transmis tel quel à cwdaemon | |
+| Macro | | Envoyé tel quel | |
 |---|---|---|---|
 | `%` | mon indicatif (*Configuration › Station*) | `*` `=` `<` `(` | AR BT SK KN |
 | `@` | champ Call (`?` s'il est vide) | `!` `&` `>` | SN AS BK |
-| `#` | échange envoyé | `+` / `-` | vitesse +2 / −2 WPM (cwdaemon) |
-| `[` | RST envoyé | | |
+| `#` | échange envoyé | `^` / `~` | vitesse +2 / −2 WPM (tous les manipulateurs) |
+| `[` | RST envoyé | `+` / `-` | cwdaemon : vitesse +2 / −2 WPM ; WinKeyer et série : signes `.-.-.` `-....-` |
 
 Séquence ENTRÉE :
 
@@ -186,13 +215,19 @@ Séquence ENTRÉE :
 | Bouton Log | CQ_TU_MSG (13) + enregistrement | enregistrement sans CW (TAB : retour à l'échange) |
 | Champ Call, indicatif DUPE | F7 (QSO B4), reste dans Call | F7 (QSO B4), reste dans Call |
 
-Sur le réseau (un datagramme UDP chacun) : texte du message en majuscules ; `<ESC>2<wpm>` quand la
-vitesse change ; `<ESC>4` sur ÉCHAP (cwdaemon `doc/specifications/escape_codes.txt`).
+cwdaemon sur le réseau (un datagramme UDP chacun) : texte du message en majuscules ; `<ESC>2<wpm>`
+quand la vitesse change ; `<ESC>7<poids>` ; `<ESC>4` sur ÉCHAP (cwdaemon `doc/specifications/escape_codes.txt`).
+WinKeyer : mode hôte, vitesse `0x02`, poids `0x03` et rapport `0x17` (seulement s'ils diffèrent des
+valeurs par défaut), vitesse tamponnée `0x1C`, ponctuation et prosignes en lettres fusionnées `0x1B`,
+ÉCHAP = vidage du tampon `0x0A` seul (nécessaire pour le RigExpert TI-5000). Diagnostic : lancez qTLF
+avec `QTLF_WINKEYER_LOG=<fichier>` pour enregistrer chaque octet échangé avec le WinKeyer.
 
 ### Vérifier ce qu'envoie le manipulateur
 
-Sans poste, capturez ce qu'envoie qTLF avec Wireshark (Windows : avec Npcap, capturer
+cwdaemon : sans poste, capturez ce qu'envoie qTLF avec Wireshark (Windows : avec Npcap, capturer
 l'*Adapter for loopback traffic* ; filtre `udp.port == 6789`) ou Packet Sender en mode serveur UDP.
+Manipulateur série : une LED + une résistance de 1 kΩ entre DTR (broche 4 d'une DB9) et la masse
+(broche 5), ou écoutez la tonalité locale du poste, émission coupée (*BK-IN* OFF).
 
 ## Écrire un concours
 
@@ -276,5 +311,4 @@ Voir la section *Source layout* du [README anglais](README.md#source-layout).
 
 ## Idées pour la suite
 
-Base de données distante (pilote QPSQL / QMYSQL), WinKeyer et manipulateurs Windows/macOS, mode
-clavier CW, autres pilotes de TRX (OmniRig, Flrig), carte de bande / DX cluster, multi-opérateur en réseau.
+Base de données distante (pilote QPSQL / QMYSQL), mode clavier CW, autres pilotes de TRX (OmniRig, Flrig), carte de bande / DX cluster, multi-opérateur en réseau.

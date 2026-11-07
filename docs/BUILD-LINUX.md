@@ -114,6 +114,11 @@ Start it with your interface (see `man cwdaemon`), then in qTLF: Configuration �
 *cwdaemon*, address `localhost`, port `6789`. Without a radio, Wireshark (filter `udp.port == 6789`,
 loopback interface) shows what qTLF sends.
 
+Other keyers (*Configuration › Keyer*): **WinKeyer** on its serial port (`/dev/ttyUSB1`…), or **serial
+port DTR / RTS**: qTLF makes the Morse and switches the line of a dedicated port, or of the rig's own
+port shared with Hamlib (*Use the TRX port*, e.g. IC-7300 *USB Keying (CW)* = DTR). Serial ports need
+the `dialout` group (`sudo usermod -aG dialout $USER`, then log out and in).
+
 ## TRX control: Hamlib
 
 qTLF reads the rig frequency (and mode) through Hamlib, the library behind `rigctl`.

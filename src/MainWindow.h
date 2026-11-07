@@ -92,6 +92,7 @@ private:
     void toggleCqMode();
     void startAutoCq();
     void stopAutoCq();
+    void stopCw();              // ESC: auto-CQ off + exactly one keyer stop
     void autoCqTick();
     void editCwMessage(int index);
     void editAutoCqDelay();
@@ -120,6 +121,8 @@ private:
 
     CwConfig m_cw;
     Keyer *m_keyer = nullptr;
+    const QEvent *m_lastEscEvent = nullptr;
+    quint64 m_lastEscTime = 0;
     CwPanel *m_cwPanel = nullptr;
     QLabel *m_keyerLabel = nullptr;
 

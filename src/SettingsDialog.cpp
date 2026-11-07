@@ -5,6 +5,7 @@
 #include "CwConfig.h"
 #include "Translations.h"
 #include "Keyer.h"
+#include "SerialPort.h"
 #include "Trx.h"
 #ifdef QTLF_HAVE_HAMLIB
 #include "HamlibTrx.h"
@@ -89,9 +90,12 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
     // ---------------- Keyer
     auto *keyer = new QWidget;
     auto *kf = new QFormLayout(keyer);
+    m_keyerForm = kf;
     m_keyerType = new QComboBox(keyer);
     m_keyerType->addItem(tr("None"), "none");
     m_keyerType->addItem(tr("cwdaemon (UDP, Linux)"), "cwdaemon");
+    m_keyerType->addItem(tr("WinKeyer (K1EL, serial port)"), "winkeyer");
+    m_keyerType->addItem(tr("Serial port DTR / RTS (qTLF makes the Morse)"), "serial");
     m_keyerType->setCurrentIndex(qMax(0, m_keyerType->findData(cw.keyerType)));
     m_keyerAddress = new QLineEdit(cw.address, keyer);
     m_port = new QSpinBox(keyer);
@@ -100,10 +104,57 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
     m_initHex = new QLineEdit(cw.initHex, keyer);
     m_initHex->setPlaceholderText(tr("empty — e.g. 1B 30 (ESC 0 = reset cwdaemon)"));
     m_initHex->setToolTip(tr("Bytes sent to the keyer once, when qTLF starts or the configuration changes"));
+
+    m_keyerSerial = new QComboBox(keyer);
+    m_keyerSerial->setEditable(true);
+    m_keyerSerial->addItems(SerialPort::available());
+    m_keyerSerial->setEditText(cw.serialPort);
+    m_keyerSerial->setToolTip(tr("Serial port of the keyer (COM4, /dev/ttyUSB1…). Not the TRX port: "
+                                 "only one program can open a port — use \"Use the TRX port\" for that."));
+    m_keyLine = new QComboBox(keyer);
+    m_keyLine->addItem("DTR", "DTR");
+    m_keyLine->addItem("RTS", "RTS");
+    m_keyLine->setCurrentIndex(qMax(0, m_keyLine->findData(cw.keyLine)));
+    m_keyLine->setToolTip(tr("Line that keys the transmitter: ON = key down"));
+    m_useTrxPort = new QCheckBox(tr("Use the TRX port (through Hamlib)"), keyer);
+    m_useTrxPort->setChecked(cw.useTrxPort);
+    m_useTrxPort->setToolTip(tr("Keys the DTR / RTS line of the port already opened by TRX control, e.g. the USB "
+                                "port of an IC-7300 (menu: USB Keying (CW) = DTR). The frequency polling is "
+                                "paused while CW is sent."));
+
     m_speed = new QSpinBox(keyer);
     m_speed->setRange(4, 60);
     m_speed->setSuffix(" WPM");
     m_speed->setValue(cw.defaultSpeed);
+    m_speed->setToolTip(tr("Words per minute, standard word PARIS (50 dot units): 1 dot = 1200 / WPM ms"));
+    m_weight = new QSpinBox(keyer);
+    m_weight->setRange(-50, 50);
+    m_weight->setSuffix(" %");
+    m_weight->setValue(cw.weight);
+    m_weight->setToolTip(tr("Like cwdaemon: each dot and dash is longer by this % of a dot, the following "
+                            "space shorter by the same amount (0 = standard)"));
+    auto units = [keyer](double lo, double hi, double v, const QString &tip) {
+        auto *b = new QDoubleSpinBox(keyer);
+        b->setRange(lo, hi);
+        b->setDecimals(1);
+        b->setSingleStep(0.1);
+        b->setValue(v);
+        b->setToolTip(tip);
+        return b;
+    };
+    m_dashRatio = units(2.0, 5.0, cw.dashRatio, tr("Length of a dash in dots (ITU: 3)"));
+    m_elementSpace = units(0.5, 3.0, cw.elementSpace, tr("Space between the dots and dashes of a character, in dots (ITU: 1)"));
+    m_letterSpace = units(1.0, 10.0, cw.letterSpace, tr("Space between two characters, in dots (ITU: 3)"));
+    m_wordSpace = units(2.0, 20.0, cw.wordSpace, tr("Space between two words, in dots (ITU: 7)"));
+    m_timingDefaults = new QPushButton(tr("ITU standard (M.1677-1)"), keyer);
+    connect(m_timingDefaults, &QPushButton::clicked, this, [this] {
+        m_weight->setValue(0);
+        m_dashRatio->setValue(3.0);
+        m_elementSpace->setValue(1.0);
+        m_letterSpace->setValue(3.0);
+        m_wordSpace->setValue(7.0);
+    });
+
     m_autoCq = new QSpinBox(keyer);
     m_autoCq->setRange(500, 50000);
     m_autoCq->setSingleStep(500);
@@ -114,16 +165,33 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
     kf->addRow(tr("Address"), m_keyerAddress);
     kf->addRow(tr("Keyer port"), m_port);
     kf->addRow(tr("Hex bytes to keyer at init"), m_initHex);
+    kf->addRow(QString(), m_useTrxPort);
+    kf->addRow(tr("Serial port"), m_keyerSerial);
+    kf->addRow(tr("Key line"), m_keyLine);
     kf->addRow(tr("Default CW speed"), m_speed);
+    kf->addRow(tr("Weight"), m_weight);
+    kf->addRow(tr("Dash / dot ratio"), m_dashRatio);
+    kf->addRow(tr("Element space"), m_elementSpace);
+    kf->addRow(tr("Letter space"), m_letterSpace);
+    kf->addRow(tr("Word space"), m_wordSpace);
+    kf->addRow(QString(), m_timingDefaults);
     kf->addRow(tr("Auto-CQ delay (F12)"), m_autoCq);
-    auto *note = new QLabel(tr("cwdaemon receives one UDP datagram per message; speed = &lt;ESC&gt;2&lt;wpm&gt;, "
-                               "stop = &lt;ESC&gt;4. Windows and macOS keyers will be added later."),
-                            keyer);
-    note->setWordWrap(true);
-    note->setEnabled(false);
-    kf->addRow(note);
+    m_escTxOnly = new QCheckBox(tr("ESC only stops the CW (Call and exchange are not cleared)"), keyer);
+    m_escTxOnly->setChecked(cw.escStopsTxOnly);
+    m_escTxOnly->setToolTip(tr("Like TLF's ESC_STOPS_TX_ONLY. ESC always stops the CW and auto-CQ, wherever the "
+                               "cursor is; without this option it then clears Call or the exchange."));
+    kf->addRow(QString(), m_escTxOnly);
+    m_keyerNote = new QLabel(keyer);
+    m_keyerNote->setWordWrap(true);
+    m_keyerNote->setEnabled(false);
+    kf->addRow(m_keyerNote);
     connect(m_keyerType, &QComboBox::currentIndexChanged, this, &SettingsDialog::updateKeyerFields);
-    tabs->addTab(keyer, tr("Keyer"));
+    connect(m_useTrxPort, &QCheckBox::toggled, this, &SettingsDialog::updateKeyerFields);
+    auto *keyerScroll = new QScrollArea;
+    keyerScroll->setWidgetResizable(true);
+    keyerScroll->setFrameShape(QFrame::NoFrame);
+    keyerScroll->setWidget(keyer);
+    tabs->addTab(keyerScroll, tr("Keyer"));
 
     // ---------------- CW messages
     auto *msgPage = new QWidget;
@@ -209,10 +277,35 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
 
 void SettingsDialog::updateKeyerFields()
 {
-    const bool on = m_keyerType->currentData().toString() != "none";
-    for (QWidget *w : {static_cast<QWidget *>(m_keyerAddress), static_cast<QWidget *>(m_port),
-                       static_cast<QWidget *>(m_initHex)})
-        w->setEnabled(on);
+    const QString type = m_keyerType->currentData().toString();
+    const bool cwd = type == "cwdaemon", wk = type == "winkeyer", ser = type == "serial";
+    auto show = [this](QWidget *w, bool on) { m_keyerForm->setRowVisible(w, on); };
+    show(m_keyerAddress, cwd);
+    show(m_port, cwd);
+    show(m_initHex, cwd);
+    show(m_useTrxPort, ser);
+    show(m_keyerSerial, wk || (ser && !m_useTrxPort->isChecked()));
+    show(m_keyLine, ser);
+    show(m_weight, type != "none");
+    show(m_dashRatio, wk || ser);
+    for (QWidget *w : {static_cast<QWidget *>(m_elementSpace), static_cast<QWidget *>(m_letterSpace),
+                       static_cast<QWidget *>(m_wordSpace), static_cast<QWidget *>(m_timingDefaults)})
+        show(w, ser);
+    QString note;
+    if (cwd)
+        note = tr("cwdaemon receives one UDP datagram per message; speed = &lt;ESC&gt;2&lt;wpm&gt;, weight = "
+                  "&lt;ESC&gt;7, stop = &lt;ESC&gt;4. In the messages, + and - (or ^ and ~) change the speed by 2 WPM.");
+    else if (wk)
+        note = tr("The WinKeyer makes the Morse with its own spacing; qTLF sets the speed, the weight and the "
+                  "dash / dot ratio. In the messages, ^ and ~ change the speed by 2 WPM; + and - are sent as "
+                  "the signs .-.-. and -....-");
+    else if (ser)
+        note = tr("qTLF makes the Morse in its own thread and switches the line: ON = key down. Speed based on "
+                  "PARIS. In the messages, ^ and ~ change the speed by 2 WPM; + and - are sent as the signs "
+                  ".-.-. and -....-. On the TRX port, Hamlib switches the line (Hamlib PTT on DTR / RTS); with "
+                  "rigctld (model 2) start it with -P DTR or -P RTS.");
+    m_keyerNote->setText(note);
+    m_keyerForm->setRowVisible(m_keyerNote, !note.isEmpty());
 }
 
 void SettingsDialog::accept()
@@ -231,6 +324,25 @@ void SettingsDialog::accept()
         QMessageBox::warning(this, windowTitle(), tr("TRX: choose a rig model from the list (or type its Hamlib number)."));
         return;
     }
+    const QString kt = m_keyerType->currentData().toString();
+    const bool ownPort = kt == "winkeyer" || (kt == "serial" && !m_useTrxPort->isChecked());
+    if (ownPort && m_keyerSerial->currentText().trimmed().isEmpty()) {
+        QMessageBox::warning(this, windowTitle(), tr("Keyer: choose its serial port."));
+        return;
+    }
+    if (ownPort && trx.type == "hamlib"
+        && m_keyerSerial->currentText().trimmed().compare(trx.rigPort.trimmed(), Qt::CaseInsensitive) == 0) {
+        QMessageBox::warning(this, windowTitle(),
+                             tr("Keyer: %1 is already the TRX port. Only one program can open a port: for the "
+                                "serial keyer tick \"Use the TRX port\", otherwise choose another port.")
+                                 .arg(trx.rigPort));
+        return;
+    }
+    if (kt == "serial" && m_useTrxPort->isChecked() && trx.type != "hamlib") {
+        QMessageBox::warning(this, windowTitle(),
+                             tr("Keyer: \"Use the TRX port\" needs TRX control with Hamlib (TRX tab)."));
+        return;
+    }
 
     QSettings s;
     s.setValue("station/call", m_call->text().trimmed().toUpper());
@@ -246,8 +358,17 @@ void SettingsDialog::accept()
     cw.address = m_keyerAddress->text().trimmed();
     cw.port = m_port->value();
     cw.initHex = m_initHex->text().trimmed();
+    cw.serialPort = m_keyerSerial->currentText().trimmed();
+    cw.keyLine = m_keyLine->currentData().toString();
+    cw.useTrxPort = m_useTrxPort->isChecked();
+    cw.weight = m_weight->value();
+    cw.dashRatio = m_dashRatio->value();
+    cw.elementSpace = m_elementSpace->value();
+    cw.letterSpace = m_letterSpace->value();
+    cw.wordSpace = m_wordSpace->value();
     cw.defaultSpeed = m_speed->value();
     cw.autoCqMs = (m_autoCq->value() + 250) / 500 * 500;
+    cw.escStopsTxOnly = m_escTxOnly->isChecked();
     for (QLineEdit *e : m_messages)
         cw.messages << e->text();
     cw.save();
@@ -424,27 +545,7 @@ void SettingsDialog::reloadRigModels()
 void SettingsDialog::fillPorts()
 {
     m_rigPort->clear();
-    QStringList ports;
-#ifdef Q_OS_WIN
-    // COM ports present now (the same list as Device Manager › Ports)
-    QSettings reg("HKEY_LOCAL_MACHINE\\HARDWARE\\DEVICEMAP\\SERIALCOMM", QSettings::NativeFormat);
-    for (const QString &k : reg.allKeys())
-        ports << reg.value(k).toString();
-    std::sort(ports.begin(), ports.end(), [](const QString &a, const QString &b) {
-        return a.mid(3).toInt() < b.mid(3).toInt();
-    });
-    ports << "localhost:4532";
-    m_rigPort->addItems(ports);
-    return;
-#endif
-    const QDir byId("/dev/serial/by-id");
-    for (const QFileInfo &fi : byId.entryInfoList(QDir::System | QDir::Files | QDir::NoDotAndDotDot, QDir::Name))
-        ports << fi.absoluteFilePath();
-    const QDir dev("/dev");
-    for (const QString &n : dev.entryList({"ttyUSB*", "ttyACM*"}, QDir::System, QDir::Name))
-        ports << "/dev/" + n;
-    for (int i = 0; i < 4; ++i)
-        ports << QString("/dev/ttyS%1").arg(i);
+    QStringList ports = SerialPort::available();
     ports << "localhost:4532";
     m_rigPort->addItems(ports);
 }

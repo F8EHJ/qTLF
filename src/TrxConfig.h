@@ -28,6 +28,9 @@ struct TrxConfig
     bool setFreq = true;
     bool followMode = true;
     QString hamlibLibrary;      // "" = automatic
+    // not stored in [trx]: set from the keyer configuration. "DTR" / "RTS" = the CW keyer keys
+    // this line of the rig's own serial port, through Hamlib (ptt_type=DTR|RTS on the CAT port)
+    QString cwKeyLine;
 
     static TrxConfig load();
     void save() const;

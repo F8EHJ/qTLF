@@ -180,13 +180,20 @@ void MainWindow::onEnter(EntryBar::Field field)
 //   Exchange empty      -> back to Call
 //   Exchange filled     -> clear the exchange
 //   Log button / other  -> back to Call
-void MainWindow::onEscape(EntryBar::Field field)
+void MainWindow::stopCw()
 {
     const bool autoCqWasOn = m_autoCq;
     stopAutoCq();                            // sends the stop code itself if auto-CQ was on
     if (m_keyer && !autoCqWasOn)
         m_keyer->stop();                     // exactly one stop per ESC
+}
 
+// ESC on the entry line. The CW is already stopped (MainWindow::eventFilter, for every widget).
+// Configuration › Keyer › "ESC only stops the CW" (TLF: ESC_STOPS_TX_ONLY): nothing is cleared.
+void MainWindow::onEscape(EntryBar::Field field)
+{
+    if (m_cw.escStopsTxOnly)
+        return;
     switch (field) {
     case EntryBar::CallField:
         if (m_entry->call().isEmpty())
@@ -289,10 +296,10 @@ void MainWindow::autoCqTick()
     const QString text = m_cw.expand(11, f);
     sendCwMessage(11);
     // next call = estimated sending time of the message + the configured pause
-    m_autoCqTimer->start(CwConfig::durationMs(text, m_speed) + m_cw.autoCqMs);
+    m_autoCqTimer->start(m_cw.durationMs(text, m_speed) + m_cw.autoCqMs);
     statusBar()->showMessage(tr("Auto-CQ ▶ %1   (every %2 s + %3 ms)")
                                  .arg(text)
-                                 .arg(CwConfig::durationMs(text, m_speed) / 1000.0, 0, 'f', 1)
+                                 .arg(m_cw.durationMs(text, m_speed) / 1000.0, 0, 'f', 1)
                                  .arg(m_cw.autoCqMs),
                              m_autoCqTimer->interval());
 }

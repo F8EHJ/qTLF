@@ -42,6 +42,7 @@ struct Api {
     int (*rig_get_freq)(Rig *, vfo_t, freq_t *) = nullptr;
     int (*rig_set_freq)(Rig *, vfo_t, freq_t) = nullptr;
     int (*rig_get_mode)(Rig *, vfo_t, rmode_t *, pbwidth_t *) = nullptr;
+    int (*rig_set_ptt)(Rig *, vfo_t, int ptt) = nullptr;          // ptt_t: 0 off, 1 on
     const char *(*rig_strrmode)(rmode_t) = nullptr;
     void (*rig_set_debug)(int) = nullptr;
     int (*rig_load_all_backends)() = nullptr;

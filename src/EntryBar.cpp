@@ -63,6 +63,8 @@ EntryBar::EntryBar(const ContestRules &rules, QWidget *parent) : QWidget(parent)
     // minimum widths (characters) chosen so that the window fits a 1366 px screen (LG W1941S,
     // laptops) with the docks; every field grows when there is room
     m_freqEdit = makeEdit(5, false);
+    // room for a VHF frequency with its decimal (144050.5) without cutting the first digits
+    m_freqEdit->setMinimumWidth(QFontMetrics(m_freqEdit->font()).horizontalAdvance("888888.8") + 20);
     m_freqEdit->setPlaceholderText("kHz");
     m_freqEdit->setAlignment(Qt::AlignRight);
     m_freqEdit->setToolTip(tr("Frequency in kHz"));

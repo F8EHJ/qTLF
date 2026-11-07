@@ -8,6 +8,8 @@
 
 class QCheckBox;
 class QComboBox;
+class QDoubleSpinBox;
+class QFormLayout;
 class QLabel;
 class QPushButton;
 class QLineEdit;
@@ -45,9 +47,14 @@ private:
     QComboBox *m_language = nullptr;
     QLineEdit *m_call, *m_name, *m_email, *m_locator, *m_rulesPath, *m_dbPath;
     QPlainTextEdit *m_address;
-    QComboBox *m_keyerType;
+    QFormLayout *m_keyerForm;
+    QComboBox *m_keyerType, *m_keyerSerial, *m_keyLine;
+    QCheckBox *m_useTrxPort, *m_escTxOnly;
     QLineEdit *m_keyerAddress, *m_initHex;
-    QSpinBox *m_port, *m_speed, *m_autoCq;
+    QSpinBox *m_port, *m_speed, *m_autoCq, *m_weight;
+    QDoubleSpinBox *m_dashRatio, *m_elementSpace, *m_letterSpace, *m_wordSpace;
+    QPushButton *m_timingDefaults;
+    QLabel *m_keyerNote;
     QList<QLineEdit *> m_messages;
 
     QComboBox *m_trxType, *m_rigModel, *m_rigSpeed, *m_rigPort;

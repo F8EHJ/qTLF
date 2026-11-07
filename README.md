@@ -39,7 +39,8 @@ A contest logger for radio amateurs, written in Qt 6 / C++, inspired by
 * **Smart search** — `HA6`, `call:DL*`, `band:40`, `freq>7020`, `time>=06:30`, `date=2026-11-01`,
   `exch:YT7MM`, `tagged`, `is:dupe`, `is:invalid`, `-band:80m` … combined with AND.
 * **QSOs per band** summary in the corner.
-* **CW keyer** (cwdaemon over UDP): F1–F12 messages with macros, CQ / S&P modes with a smart
+* **CW keyer** — cwdaemon (UDP), K1EL WinKeyer, or DTR / RTS of a serial port (dedicated, or the
+  rig's own USB port shared with Hamlib, e.g. IC-7300), timing adjustable (PARIS, weight, ratio, spaces): F1–F12 messages with macros, CQ / S&P modes with a smart
   ENTER sequence, auto-CQ (F12), CW speed ±1 WPM (PgUp/PgDn), DUPE → QSO B4 (F7), ESC stops sending. See *CW keyer* below.
 * **Clean split program / contest**: the executable does the entry line, keyer,
   log, generic checks (band, mode, periods, minimum time on a band, callsign, exchange, dupes), data files and Cabrillo;
@@ -124,7 +125,7 @@ Where things are:
 |---|---|
 | ENTER | Smart key: CW message of the current step, logs at the end of the sequence (see below) |
 | TAB | Call ⇄ exchange received only (pre-fills the exchange); Log button → exchange received; never leaves the entry line |
-| ESC | Always stops the CW (keyer stop code, cwdaemon `<ESC>4`) and auto-CQ, then: Call empty → clear Call + exchange · Call filled → clear Call · exchange empty → back to Call · exchange filled → clear exchange |
+| ESC | Always stops the CW (keyer stop code, cwdaemon `<ESC>4`) and auto-CQ first, wherever the cursor is (entry line, search, log, lists, F keys, contest windows — as TLF's `stoptx()`), then on the entry line: Call empty → clear Call + exchange · Call filled → clear Call · exchange empty → back to Call · exchange filled → clear exchange. *Configuration › Keyer › ESC only stops the CW* (TLF `ESC_STOPS_TX_ONLY`): nothing is cleared |
 | + | Toggle CQ / S&P mode |
 | F1 … F12 | Send CW message; F12 = auto-CQ on/off. Right-click a key › *Modify message…* |
 | PgUp / PgDn | Call empty: CW speed ±1 WPM. Call filled: 2nd digit of the RST instead (cursor in Call → RST sent, cursor in exchange → RST received) |
@@ -146,20 +147,45 @@ Commands typed in the Call field: `7025` (QSY), `:band 40`, `:mode CW`, `:tag te
 
 ## CW keyer
 
-Configuration › Keyer: keyer type (*None* or *cwdaemon*), address (`localhost`), port (`6789`),
-hex bytes sent at init (e.g. `1B 30` = cwdaemon reset), default speed (20 WPM),
-auto-CQ delay (500–50000 ms, steps of 500 — also from a right-click on F12).
+Configuration › Keyer, four keyer types:
+
+| Type | What keys the rig | Settings |
+|---|---|---|
+| **cwdaemon** (UDP, Linux) | cwdaemon (parallel / serial / USB interface) | address (`localhost`), port (`6789`), hex bytes at init (e.g. `1B 30` = reset) |
+| **WinKeyer** (K1EL WK2 / WK3, WKUSB, WKmini…) | the WinKeyer, from its own serial port (1200 baud) | serial port |
+| **Serial port DTR / RTS** | qTLF itself: it builds the Morse and switches the DTR or RTS line | serial port (or *Use the TRX port*), key line DTR / RTS |
+| None | — | — |
+
+Common settings: default speed (WPM, standard word **PARIS** = 50 dot units: 1 dot = 1200 / WPM ms),
+**weight** −50…+50 % (like cwdaemon: dots and dashes longer by this % of a dot, the following space
+shorter by the same amount), auto-CQ delay (500–50000 ms, steps of 500 — also from a right-click on F12).
+The serial keyer also has the **dash / dot ratio** (3), the **element space** (1), the **letter
+space** (3) and the **word space** (7), in dots — defaults = ITU-R M.1677-1, button *ITU standard*.
+The WinKeyer gets the speed, the weight and the ratio, and uses its own spacing.
+
+**Serial keyer on the TRX port** (*Use the TRX port*): the rig's own USB port carries both the CAT
+commands (Hamlib) and the keying — e.g. **IC-7300 / IC-9700 / IC-705**: menu *SET › Connectors ›
+USB Keying (CW)* = **DTR**, *USB SEND* = OFF, *CI-V USB Echo Back* = OFF. qTLF asks Hamlib to drive
+the line on the CAT port it has opened (Hamlib "PTT" type DTR / RTS) and pauses the frequency polling
+while CW is sent, so no CAT traffic falls between two elements. With rigctld (TRX model 2), start
+rigctld with `-P DTR` (or `-P RTS`). A dedicated port (second USB-serial adapter with a transistor
+or opto-coupler on DTR/RTS) works without Hamlib.
+
+The serial keyer runs in its own high-priority thread with an absolute schedule (a late switch never
+shifts the next elements; Windows: 1 ms timer). Characters: letters (accents removed), digits,
+`. , ? / = + - ' : ; ( ) " @` and the prosigns below; other characters are skipped.
+
 When auto-CQ stops (F12 again or a click on it, ESC, first character typed in an empty Call,
-ENTER, another F key) the CW being sent is stopped too (`<ESC>4`).
+ENTER, another F key) the CW being sent is stopped too.
 
 Configuration › CW messages (or right-click a key): F1–F12, CQ_TU_MSG (13) and S&P_TU_MSG (14).
 
-| Macro | | Passed to cwdaemon as is | |
+| Macro | | Sent as is | |
 |---|---|---|---|
 | `%` | my call (Configuration › Station) | `*` `=` `<` `(` | AR BT SK KN |
 | `@` | call field (`?` if empty) | `!` `&` `>` | SN AS BK |
-| `#` | exchange sent | `+` / `-` | speed +2 / −2 WPM (cwdaemon) |
-| `[` | RST sent | | |
+| `#` | exchange sent | `^` / `~` | speed +2 / −2 WPM (every keyer) |
+| `[` | RST sent | `+` / `-` | cwdaemon: speed +2 / −2 WPM; WinKeyer and serial: signs `.-.-.` `-....-` |
 
 ENTER sequence:
 
@@ -172,13 +198,19 @@ ENTER sequence:
 | Log button | CQ_TU_MSG (13) + log | log, no CW (TAB: back to the exchange) |
 | Call field, call is a DUPE | F7 (QSO B4), stays in Call | F7 (QSO B4), stays in Call |
 
-On the wire (one UDP datagram each): message text in capitals; `<ESC>2<wpm>` when the speed
-changes; `<ESC>4` on ESC (cwdaemon `doc/specifications/escape_codes.txt`).
+cwdaemon on the wire (one UDP datagram each): message text in capitals; `<ESC>2<wpm>` when the
+speed changes; `<ESC>7<weight>`; `<ESC>4` on ESC (cwdaemon `doc/specifications/escape_codes.txt`).
+WinKeyer: host mode, speed `0x02`, weighting `0x03` and ratio `0x17` (only when changed from the
+defaults), buffered speed `0x1C`, punctuation and prosigns as merged letters `0x1B`, ESC = clear buffer
+`0x0A` alone (tested need: RigExpert TI-5000). Diagnostic: start qTLF with `QTLF_WINKEYER_LOG=<file>`
+to log every byte sent to / received from the WinKeyer.
 
 ### Testing the keyer output
 
-Without a radio, capture what qTLF sends with Wireshark (Windows: with Npcap, capture the
+cwdaemon: without a radio, capture what qTLF sends with Wireshark (Windows: with Npcap, capture the
 *Adapter for loopback traffic*; filter `udp.port == 6789`) or Packet Sender in UDP server mode.
+Serial keyer: put a LED + 1 kΩ resistor between DTR (pin 4 of a DB9) and GND (pin 5), or listen to the
+rig's side tone with the TX off (*BK-IN* OFF).
 
 ## Writing a contest
 
@@ -273,7 +305,9 @@ src/Translations.*         user-interface language (qtlf_<code>.qm)
 translations/qtlf_*.ts     translations fr, it, de, es (Qt Linguist files)
 src/SettingsDialog.*       configuration (station, keyer, CW messages, paths)
 src/CwConfig.*             CW settings, macros, Morse timing
-src/Keyer.*                keyer interface + cwdaemon UDP client
+src/Keyer.*                keyers: cwdaemon (UDP), WinKeyer, serial DTR/RTS (own thread)
+src/Morse.*                Morse table and timing (PARIS, weight, ratio, spaces)
+src/SerialPort.*           serial port without Qt Serial Port (Windows / Linux, DTR / RTS)
 src/TrxConfig.*, Trx.*     TRX control interface ([trx] in the INI file)
 src/HamlibApi.*            Hamlib loaded at run time (dlopen / LoadLibrary), no SDK needed
 src/HamlibTrx.*            Hamlib backend (worker thread, polling, reconnection)
@@ -287,5 +321,5 @@ docs/AI-PROMPT-CONTEST.txt prompt to create a contest folder with an AI
 
 ## Roadmap ideas
 
-Remote database (QPSQL / QMYSQL driver), WinKeyer and Windows/macOS keyers, CW keyboard mode, other TRX backends (OmniRig, Flrig),
+Remote database (QPSQL / QMYSQL driver), CW keyboard mode, other TRX backends (OmniRig, Flrig),
 band map / DX cluster, network multi-op.

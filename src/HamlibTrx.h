@@ -48,6 +48,13 @@ public:
     // Blocking: a few seconds at most.
     static bool probe(const TrxConfig &cfg, double *khz, QString *rigMode, QString *error);
 
+    // CW keying on the rig port opened by the TRX control (keyer "serial port DTR/RTS" with
+    // "use the TRX port"). Called from the keyer thread; thread-safe and fast (one ioctl).
+    // cwActive(true) pauses the frequency / mode polling during a message (no CAT traffic
+    // between two elements) and waits for a poll in progress to end.
+    static bool cwKey(bool down, QString *error);
+    static void cwActive(bool on);
+
 private:
     TrxConfig m_cfg;
     QThread m_thread;

@@ -9,7 +9,7 @@ QStringList CwConfig::defaultMessages()
     return {
         "CQ de % TEST",         // F1  CQ
         "@ de %",               // F2  S&P call
-        "@ ++5NN--#",           // F3  exchange
+        "@ ^^5NN~~#",           // F3  exchange (^ / ~ = speed +/- 2 wpm)
         "TU 73 %",              // F4  TU
         "@",                    // F5  his call
         "%",                    // F6  my call
@@ -18,7 +18,7 @@ QStringList CwConfig::defaultMessages()
         "",                     // F9
         "QRZ?",                 // F10
         "QRZ?",                 // F11
-        "+++TEST %---",         // F12 auto-CQ
+        "^^^TEST %~~~",         // F12 auto-CQ
         "TU %",                 // 13 CQ_TU_MSG
         "TU 5NN #",             // 14 S&P_TU_MSG
     };
@@ -58,13 +58,26 @@ CwConfig CwConfig::load()
     c.initHex = s.value("init_hex", c.initHex).toString();
     c.defaultSpeed = qBound(4, s.value("default_speed", c.defaultSpeed).toInt(), 60);
     c.autoCqMs = qBound(500, s.value("auto_cq_delay_ms", c.autoCqMs).toInt(), 50000);
+    c.escStopsTxOnly = s.value("esc_stops_tx_only", c.escStopsTxOnly).toBool();
+    c.serialPort = s.value("serial_port", c.serialPort).toString();
+    c.keyLine = s.value("key_line", c.keyLine).toString().toUpper() == "RTS" ? "RTS" : "DTR";
+    c.useTrxPort = s.value("use_trx_port", c.useTrxPort).toBool();
+    c.weight = qBound(-50, s.value("weight", c.weight).toInt(), 50);
+    c.dashRatio = qBound(2.0, s.value("dash_ratio", c.dashRatio).toDouble(), 5.0);
+    c.elementSpace = qBound(0.5, s.value("element_space", c.elementSpace).toDouble(), 3.0);
+    c.letterSpace = qBound(1.0, s.value("letter_space", c.letterSpace).toDouble(), 10.0);
+    c.wordSpace = qBound(2.0, s.value("word_space", c.wordSpace).toDouble(), 20.0);
     s.endGroup();
     c.myCall = s.value("station/call").toString();
 
     const QStringList def = defaultMessages();
     s.beginGroup("cw");
-    for (int i = 0; i < MessageCount; ++i)
-        c.messages << s.value(QString("message%1").arg(i + 1), def[i]).toString();
+    // defaults of qTLF <= 0.9.3 used cwdaemon's + / - for the speed: replaced by ^ / ~
+    static const QHash<QString, QString> oldDefaults = {{"@ ++5NN--#", def[2]}, {"+++TEST %---", def[11]}};
+    for (int i = 0; i < MessageCount; ++i) {
+        const QString m = s.value(QString("message%1").arg(i + 1), def[i]).toString();
+        c.messages << oldDefaults.value(m, m);
+    }
     s.endGroup();
     return c;
 }
@@ -80,6 +93,15 @@ void CwConfig::save() const
     s.setValue("default_speed", defaultSpeed);
     s.remove("change_rst");                     // obsolete option (now always on)
     s.setValue("auto_cq_delay_ms", autoCqMs);
+    s.setValue("esc_stops_tx_only", escStopsTxOnly);
+    s.setValue("serial_port", serialPort);
+    s.setValue("key_line", keyLine);
+    s.setValue("use_trx_port", useTrxPort);
+    s.setValue("weight", weight);
+    s.setValue("dash_ratio", dashRatio);
+    s.setValue("element_space", elementSpace);
+    s.setValue("letter_space", letterSpace);
+    s.setValue("word_space", wordSpace);
     s.endGroup();
     s.beginGroup("cw");
     for (int i = 0; i < MessageCount && i < messages.size(); ++i)
@@ -110,44 +132,19 @@ QString CwConfig::expand(int index, const Fields &f) const
     return expandText(messages[index], f);
 }
 
-// Morse length in dot units, including the 3-unit gap after the character.
-static int charUnits(QChar c)
+Morse::Timing CwConfig::timing(int wpm) const
 {
-    static const QHash<QChar, QString> morse = [] {
-        QHash<QChar, QString> m;
-        const char *table[][2] = {
-            {"A", ".-"}, {"B", "-..."}, {"C", "-.-."}, {"D", "-.."}, {"E", "."}, {"F", "..-."},
-            {"G", "--."}, {"H", "...."}, {"I", ".."}, {"J", ".---"}, {"K", "-.-"}, {"L", ".-.."},
-            {"M", "--"}, {"N", "-."}, {"O", "---"}, {"P", ".--."}, {"Q", "--.-"}, {"R", ".-."},
-            {"S", "..."}, {"T", "-"}, {"U", "..-"}, {"V", "...-"}, {"W", ".--"}, {"X", "-..-"},
-            {"Y", "-.--"}, {"Z", "--.."}, {"0", "-----"}, {"1", ".----"}, {"2", "..---"},
-            {"3", "...--"}, {"4", "....-"}, {"5", "....."}, {"6", "-...."}, {"7", "--..."},
-            {"8", "---.."}, {"9", "----."}, {"/", "-..-."}, {"?", "..--.."}, {".", ".-.-.-"},
-            {",", "--..--"}, {"*", ".-.-."}, {"=", "-...-"}, {"<", "...-.-"}, {"(", "-.--."},
-            {"!", "...-."}, {"&", ".-..."}, {">", "-...-.-"},
-        };
-        for (auto &t : table)
-            m.insert(QChar(t[0][0]), QString::fromLatin1(t[1]));
-        return m;
-    }();
-    const QString code = morse.value(c.toUpper());
-    if (code.isEmpty())
-        return 0;
-    int u = 0;
-    for (const QChar e : code)
-        u += (e == '.' ? 1 : 3) + 1;   // element + intra-character gap
-    return u + 2;                      // complete the 3-unit inter-character gap
+    Morse::Timing t;
+    t.wpm = wpm;
+    t.weight = weight;
+    t.dashRatio = dashRatio;
+    t.elementSpace = elementSpace;
+    t.letterSpace = letterSpace;
+    t.wordSpace = wordSpace;
+    return t;
 }
 
-int CwConfig::durationMs(const QString &text, int wpm)
+int CwConfig::durationMs(const QString &text, int wpm) const
 {
-    double ms = 0;
-    int speed = qBound(4, wpm, 60);
-    for (const QChar c : text) {
-        if (c == '+') { speed = qMin(60, speed + 2); continue; }
-        if (c == '-') { speed = qMax(4, speed - 2); continue; }
-        const double unit = 1200.0 / speed;
-        ms += (c == ' ' ? 4 : charUnits(c)) * unit;   // word gap = 7 = 3 (char) + 4
-    }
-    return int(ms);
+    return Morse::durationMs(text, timing(wpm), keyerType == "cwdaemon");
 }

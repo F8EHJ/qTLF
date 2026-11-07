@@ -10,6 +10,9 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <mutex>
 #include <bitset>
 #include <cmath>
 
@@ -17,6 +20,18 @@
 static hl::Api g_api;
 static QMutex g_apiMutex;
 static QString g_loadError;
+
+// ---- rig shared with the CW keyer (keying on DTR / RTS of the CAT port)
+static std::mutex g_rigMutex;                 // every call on the worker's rig holds it
+static hl::Rig *g_cwRig = nullptr;            // rig open in the worker, nullptr when closed
+static std::atomic<bool> g_cwActive{false};
+static std::atomic<long long> g_cwEndMs{0};   // steady clock (ms) of the end of the last message
+
+static long long steadyMs()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 QStringList HamlibTrx::libraryCandidates(const QString &configured)
 {
@@ -140,6 +155,13 @@ static hl::Rig *openRig(const TrxConfig &cfg, QString *error)
         g_api.rig_set_conf(rig, g_api.rig_token_lookup(rig, "rig_pathname"), port.toLocal8Bit().constData());
     if (serial && cfg.rigSpeed > 0)
         g_api.rig_set_conf(rig, g_api.rig_token_lookup(rig, "serial_speed"), QByteArray::number(cfg.rigSpeed).constData());
+    // CW keyer on the CAT port: Hamlib's "PTT" drives the key line (it shares the CAT port when
+    // ptt_pathname is empty), the other line is held off. rigctld (network): started by the user
+    // with -P DTR / -P RTS, nothing to set here.
+    if (serial && (cfg.cwKeyLine == "DTR" || cfg.cwKeyLine == "RTS")) {
+        g_api.rig_set_conf(rig, g_api.rig_token_lookup(rig, "ptt_type"), cfg.cwKeyLine.toLatin1().constData());
+        g_api.rig_set_conf(rig, g_api.rig_token_lookup(rig, cfg.cwKeyLine == "DTR" ? "rts_state" : "dtr_state"), "OFF");
+    }
 
     const int ret = g_api.rig_open(rig);
     if (ret != hl::OK) {
@@ -321,6 +343,10 @@ void HamlibWorker::tryOpen()
         m_retryTimer->start();
         return;
     }
+    {
+        std::lock_guard<std::mutex> lock(g_rigMutex);
+        g_cwRig = m_rig;
+    }
     m_errors = 0;
     m_lastError.clear();
     m_lastKhz = -1;
@@ -335,6 +361,9 @@ void HamlibWorker::closeRig()
 {
     if (!m_rig)
         return;
+    std::lock_guard<std::mutex> lock(g_rigMutex);
+    if (g_cwRig == m_rig)
+        g_cwRig = nullptr;
     g_api.rig_close(m_rig);
     g_api.rig_cleanup(m_rig);
     m_rig = nullptr;
@@ -354,6 +383,10 @@ void HamlibWorker::poll()
 {
     if (!m_rig)
         return;
+    // no CAT traffic while the CW keyer keys this port (and 300 ms after the message)
+    if (g_cwActive || steadyMs() - g_cwEndMs < 300)
+        return;
+    std::unique_lock<std::mutex> lock(g_rigMutex);
     hl::freq_t f = 0;
     const int ret = g_api.rig_get_freq(m_rig, hl::VFO_CURR, &f);
     // The mode is always read: some Hamlib versions return the cached frequency when the link
@@ -361,6 +394,7 @@ void HamlibWorker::poll()
     hl::rmode_t m = 0;
     hl::pbwidth_t w = 0;
     const int mret = g_api.rig_get_mode(m_rig, hl::VFO_CURR, &m, &w);
+    lock.unlock();
     const bool linkLost = mret == -hl::E_IO || mret == -hl::E_TIMEOUT || mret == -hl::E_PROTO;
     // last 8 reads, 1 = error: 3 errors -> link lost (a lost link can alternate errors and
     // cached answers, so a single good read does not mean the rig is back)
@@ -388,8 +422,44 @@ void HamlibWorker::setFrequency(double khz)
 {
     if (!m_rig || khz <= 0)
         return;
-    const int ret = g_api.rig_set_freq(m_rig, hl::VFO_CURR, hl::freq_t(std::llround(khz * 1000.0)));
+    int ret;
+    {
+        std::lock_guard<std::mutex> lock(g_rigMutex);
+        ret = g_api.rig_set_freq(m_rig, hl::VFO_CURR, hl::freq_t(std::llround(khz * 1000.0)));
+    }
     if (ret != hl::OK)
         emit connectionChanged(true, tr("QSY to %1 kHz refused by the rig: %2").arg(khz).arg(hamlibError(ret)));
     poll();
+}
+
+// ===================================================================== CW keying (keyer thread)
+
+bool HamlibTrx::cwKey(bool down, QString *error)
+{
+    std::lock_guard<std::mutex> lock(g_rigMutex);
+    if (!g_cwRig) {
+        if (error) *error = QObject::tr("TRX not connected (the keyer uses the TRX port)");
+        return false;
+    }
+    if (!g_api.rig_set_ptt) {
+        if (error) *error = QObject::tr("this Hamlib library has no rig_set_ptt");
+        return false;
+    }
+    const int ret = g_api.rig_set_ptt(g_cwRig, hl::VFO_CURR, down ? 1 : 0);
+    if (ret != hl::OK) {
+        if (error) *error = QObject::tr("key line refused by Hamlib: %1").arg(hamlibError(ret));
+        return false;
+    }
+    return true;
+}
+
+void HamlibTrx::cwActive(bool on)
+{
+    if (on) {
+        g_cwActive = true;
+        std::lock_guard<std::mutex> lock(g_rigMutex);   // waits for a poll in progress
+    } else {
+        g_cwEndMs = steadyMs();
+        g_cwActive = false;
+    }
 }
