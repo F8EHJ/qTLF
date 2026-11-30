@@ -46,7 +46,8 @@
 
     "windows": [
         { "id": "score", "title": "Score",       "qml": "windows/Score.qml",       "area": "right", "visible": true },
-        { "id": "mults", "title": "Silent Keys", "qml": "windows/Multipliers.qml", "area": "right", "visible": true }
+        { "id": "mults", "title": "Silent Keys", "qml": "windows/Multipliers.qml", "area": "right", "visible": true },
+        { "id": "rate",  "title": "Rate",        "qml": "windows/Rate.qml",        "area": "bottom", "visible": true }
     ],
 
     "cabrillo": {

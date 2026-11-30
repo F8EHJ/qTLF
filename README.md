@@ -13,7 +13,9 @@ A contest logger for radio amateurs, written in Qt 6 / C++, inspired by
 ## Features
 
 * **Start-up dialog** — open an existing contest or create a new one from any definition in `rules/`
-  (rules + date + callsign + Cabrillo category fields + fixed exchange). The Cabrillo header options
+  (rules + date + callsign + Cabrillo category fields + fixed exchange); the periods are listed with
+  their week days; with `schedule.start_weekday` a log created on the 2nd day (Sunday) keeps the
+  real periods (it is "day 2", with a warning) and the status bar shows *Day 2/2 · Sunday*. The Cabrillo header options
   of the contest (operator, power, club…) can be changed later in **Configuration › Contest options…**
   (score and windows follow at once); the date, the call, the exchange sent and the QSOs are never changed there.
 * **Frequency typed by hand** (or band picked from the rules).
@@ -201,7 +203,7 @@ ENTER sequence:
 cwdaemon on the wire (one UDP datagram each): message text in capitals; `<ESC>2<wpm>` when the
 speed changes; `<ESC>7<weight>`; `<ESC>4` on ESC (cwdaemon `doc/specifications/escape_codes.txt`).
 WinKeyer: host mode, speed `0x02`, weighting `0x03` and ratio `0x17` (only when changed from the
-defaults), buffered speed `0x1C`, punctuation and prosigns as merged letters `0x1B`, ESC = clear buffer
+defaults), buffered speed `0x1C` cancelled by `0x1E` at the end of the message, punctuation and prosigns as merged letters `0x1B`, ESC = clear buffer
 `0x0A` alone (tested need: RigExpert TI-5000). Diagnostic: start qTLF with `QTLF_WINKEYER_LOG=<file>`
 to log every byte sent to / received from the WinKeyer.
 
@@ -214,11 +216,14 @@ rig's side tone with the TX off (*BK-IN* OFF).
 
 ## Writing a contest
 
-See **[docs/RULES.md](docs/RULES.md)**. Three examples are included:
+See **[docs/RULES.md](docs/RULES.md)**. Four examples are included:
 
 * `rules/SKM` — Silent Key Memorial Contest (<https://skmc.hu/en/rules.html>): CW, 80/40 m, exchange
   RST + a Silent Key callsign; 1 point per valid QSO (the received exchange must be a callsign),
   multipliers = different SK callsigns per band, final score = points × multipliers.
+* `rules/CQWW-CW` — CQ WW DX Contest CW (48 h, Saturday–Sunday): exchange RST + CQ zone (pre-filled
+  from cty.dat), points 3 / 2 / 1 / 0 by continent and country, multipliers = zones + DXCC/WAE countries
+  per band, single-band entries, CLASSIC overlay operating time; Score, CQ Zones (map) and Rate windows.
 * `rules/GENERIC` — template with serial numbers and a rate window.
 * `rules/RENCONTRES-UFT` — Rencontres UFT (CW, 3 periods): exchange = UFT member number or NM,
   points by member / non-member and same continent / DX (cty.dat, downloaded automatically),

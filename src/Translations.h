@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QList>
+#include <QLocale>
 #include <QString>
 
 class QApplication;
@@ -25,5 +26,7 @@ QList<Language> available();          // automatic, English, then every qtlf_<co
 QString configured();                 // INI value ("" = automatic)
 void setConfigured(const QString &code);
 QString install(QApplication &app);   // loads the translators; returns the language used ("en", "fr"…)
+QLocale locale();                     // locale of the interface language (day names…), not the default locale
+QString dayName(int dayOfWeek, bool shortName = false, bool capitalise = true);   // 1 = Monday: "Saturday" / "Samedi" (capitalise false: "samedi" in French, as the language writes it)
 
 }

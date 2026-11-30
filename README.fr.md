@@ -16,7 +16,10 @@ L'interface existe en anglais, français, italien, allemand et espagnol (*Config
 ## Fonctions
 
 * **Fenêtre de démarrage** — ouvrir un concours existant ou en créer un à partir de n'importe quelle
-  définition de `rules/` (règlement + date + indicatif + catégories Cabrillo + échange fixe). Les options
+  définition de `rules/` (règlement + date + indicatif + catégories Cabrillo + échange fixe) ; les
+  périodes sont affichées avec leur jour de la semaine ; avec `schedule.start_weekday`, un log créé le
+  2e jour (dimanche) garde les vraies périodes (c'est le « jour 2 », avec un avertissement) et la barre
+  d'état affiche *Jour 2/2 · Dimanche*. Les options
   d'en-tête Cabrillo du concours (opérateur, puissance, club…) se modifient ensuite dans
   **Configuration › Contest options…** (score et fenêtres suivent aussitôt) ; la date, l'indicatif,
   l'échange envoyé et les QSO n'y sont jamais modifiés.
@@ -218,7 +221,7 @@ Séquence ENTRÉE :
 cwdaemon sur le réseau (un datagramme UDP chacun) : texte du message en majuscules ; `<ESC>2<wpm>`
 quand la vitesse change ; `<ESC>7<poids>` ; `<ESC>4` sur ÉCHAP (cwdaemon `doc/specifications/escape_codes.txt`).
 WinKeyer : mode hôte, vitesse `0x02`, poids `0x03` et rapport `0x17` (seulement s'ils diffèrent des
-valeurs par défaut), vitesse tamponnée `0x1C`, ponctuation et prosignes en lettres fusionnées `0x1B`,
+valeurs par défaut), vitesse tamponnée `0x1C` annulée par `0x1E` en fin de message, ponctuation et prosignes en lettres fusionnées `0x1B`,
 ÉCHAP = vidage du tampon `0x0A` seul (nécessaire pour le RigExpert TI-5000). Diagnostic : lancez qTLF
 avec `QTLF_WINKEYER_LOG=<fichier>` pour enregistrer chaque octet échangé avec le WinKeyer.
 
@@ -231,11 +234,15 @@ Manipulateur série : une LED + une résistance de 1 kΩ entre DTR (broche 4 d'u
 
 ## Écrire un concours
 
-Voir **[docs/RULES.md](docs/RULES.md)** (en anglais). Trois exemples sont fournis :
+Voir **[docs/RULES.md](docs/RULES.md)** (en anglais). Quatre exemples sont fournis :
 
 * `rules/SKM` — Silent Key Memorial Contest (<https://skmc.hu/en/rules.html>) : CW, 80/40 m, échange
   RST + un indicatif Silent Key ; 1 point par QSO valide (l'échange reçu doit être un indicatif),
   multiplicateurs = indicatifs SK différents par bande, score final = points × multiplicateurs.
+* `rules/CQWW-CW` — CQ WW DX Contest CW (48 h, samedi–dimanche) : échange RST + zone CQ
+  (pré-remplie depuis cty.dat), points 3 / 2 / 1 / 0 selon continent et pays, multiplicateurs = zones +
+  pays DXCC/WAE par bande, catégories mono-bande, temps de trafic de l'overlay CLASSIC ; fenêtres
+  Score, CQ Zones (carte) et Rate.
 * `rules/GENERIC` — modèle avec numéros de série et une fenêtre de taux.
 * `rules/RENCONTRES-UFT` — Rencontres UFT (CW, 3 périodes) : échange = numéro de membre UFT ou NM,
   points selon membre / non-membre et même continent / DX (cty.dat, téléchargé automatiquement),

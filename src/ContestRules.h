@@ -74,6 +74,7 @@ public:
 
     // --- schedule
     int defaultMonth = 0, defaultDay = 0;          // schedule.default_date
+    int startWeekday = 0;                          // schedule.start_weekday: 1 = Monday … 7 = Sunday, 0 = any
     QList<PeriodDef> periods;                      // schedule.periods
 
     // --- bands / modes
@@ -128,6 +129,17 @@ public:
     QString dataFilePath(const QString &rel) const;
     QString userDataCopy(const QString &rel) const;
     QDate nextDefaultDate(const QDate &from) const;
+    // number of UTC days the contest touches (day 0 … day N-1); 0 without periods
+    int spanDays() const;
+    // Day 1 of the contest for the date chosen by the operator. start_weekday: the last start
+    // weekday on or before it (Sunday -> the Saturday before; nothing is moved: the periods keep
+    // their real dates). Without start_weekday: the date itself. periodsUtc() uses it.
+    QDate day0(const QDate &d) const;
+    // which day of the contest that date is (1 = first day…), 0 = not a day of the contest
+    // (then every QSO is OUT OF PERIOD)
+    int contestDay(const QDate &d) const;
+    // weekday name used in contest.json ("saturday"), 0 for an unknown name
+    static int weekdayFromName(const QString &name);
     QDateTime periodStartUtc(const QDate &d) const;
     QDateTime periodEndUtc(const QDate &d) const;
     QList<QPair<QDateTime, QDateTime>> periodsUtc(const QDate &d) const;

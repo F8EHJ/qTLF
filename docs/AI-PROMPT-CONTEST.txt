@@ -93,6 +93,7 @@ Strict JSON: no comments, no trailing comma.
 
   "schedule": {
     "default_date": { "month": 3, "day": 14 },        optional: date proposed at creation
+    "start_weekday": "saturday",                      optional: week day of day 0 ("monday".."sunday")
     "periods": [                                      one or more periods
       { "day": 0, "start_utc": "06:00", "end_utc": "09:00" },
       { "day": 1, "start_utc": "07:00", "end_utc": "10:00" }
@@ -104,6 +105,11 @@ Strict JSON: no comments, no trailing comma.
     - "HH:mm" UTC. If end_utc <= start_utc, the period ends the next day
       ("12:00" -> "12:00" = 24 h). There is NO "duration" key.
     - Without "periods": no time check.
+    - Periods must NOT overlap (they may touch): overlapping periods are refused by qTLF.
+    - start_weekday: give it whenever the rules fix the week day (e.g. "every 1st weekend of
+      December, Saturday 06:00 - Sunday 18:00"): the operator may then create his log on any day
+      of the contest (e.g. the Sunday only): the periods keep their real dates and qTLF shows
+      "Day 2/2 · Sunday" in the status bar.
 
   "modes": ["CW"],                           default ["CW"]; several -> mode selector.
                                              Usual values: CW, SSB, RTTY, FM, FT8, FT4, DIGI
@@ -405,14 +411,18 @@ Minimal (working) template:
 
   Useful windows depending on the contest: Score (table per band + total), Multipliers
   (multipliers worked / missing per band), Station (information on contest.entryCall:
-  name, member number, country, points the QSO would give, dupe, bands already worked), Rate.
+  name, member number, country, points the QSO would give, dupe, bands already worked).
+  Rate: do NOT write one. qTLF has a standard Rate window: add
+    { "id": "rate", "title": "Rate", "qml": "windows/Rate.qml", "area": "bottom", "visible": true }
+  to "windows" and tell the user to copy rules/GENERIC/windows/Rate.qml into the folder (unchanged;
+  it needs nothing from scoring.js).
 
 
 ==============================================================================
 D. CHECK BEFORE ANSWERING
 ==============================================================================
 [ ] contest.json is valid JSON, no key outside C.1 (no format_version, no call_database).
-[ ] Periods use start_utc / end_utc; "day" correct for contests over 2 days, end_day for
+[ ] Periods do not overlap. Periods use start_utc / end_utc; "day" correct for contests over 2 days, end_day for
     periods longer than 24 h.
 [ ] The exchange format checks are in "received" (type / pattern / required), not in the
     script.

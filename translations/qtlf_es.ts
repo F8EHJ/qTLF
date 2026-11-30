@@ -45,139 +45,193 @@
 <context>
     <name>ContestSelectDialog</name>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="24" />
+        <location filename="../src/ContestSelectDialog.cpp" line="30" />
         <source>qTLF — Select contest</source>
         <translation>qTLF — Elegir concurso</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="37" />
+        <location filename="../src/ContestSelectDialog.cpp" line="43" />
         <source>Contest</source>
         <translation>Concurso</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="37" />
+        <location filename="../src/ContestSelectDialog.cpp" line="43" />
         <source>Rules</source>
         <translation>Reglas</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="37" />
+        <location filename="../src/ContestSelectDialog.cpp" line="43" />
         <source>Date</source>
         <translation>Fecha</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="37" />
+        <location filename="../src/ContestSelectDialog.cpp" line="43" />
         <source>Call</source>
         <translation>Indicativo</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="37" />
+        <location filename="../src/ContestSelectDialog.cpp" line="43" />
         <source>Category</source>
         <translation>Categoría</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="37" />
+        <location filename="../src/ContestSelectDialog.cpp" line="43" />
         <source>QSOs</source>
         <translation>QSO</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="47" />
+        <location filename="../src/ContestSelectDialog.cpp" line="53" />
         <source>Delete…</source>
         <translation>Eliminar…</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="48" />
+        <location filename="../src/ContestSelectDialog.cpp" line="54" />
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="58" />
+        <location filename="../src/ContestSelectDialog.cpp" line="64" />
         <source>Open existing contest</source>
         <translation>Abrir un concurso existente</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="85" />
+        <location filename="../src/ContestSelectDialog.cpp" line="91" />
         <source>Contest rules</source>
         <translation>Reglas del concurso</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="87" />
+        <location filename="../src/ContestSelectDialog.cpp" line="93" />
         <source>Contest date</source>
         <translation>Fecha del concurso</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="88" />
+        <location filename="../src/ContestSelectDialog.cpp" line="100" />
         <source>Log name</source>
         <translation>Nombre del log</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="89" />
+        <location filename="../src/ContestSelectDialog.cpp" line="101" />
         <source>My callsign</source>
         <translation>Mi indicativo</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="95" />
+        <location filename="../src/ContestSelectDialog.cpp" line="107" />
         <source>Some rules could not be loaded:
 %1</source>
         <translation>Algunas reglas no se pudieron cargar:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="101" />
+        <location filename="../src/ContestSelectDialog.cpp" line="113" />
         <source>Rules folder: %1</source>
         <translation>Carpeta de reglas: %1</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="103" />
+        <location filename="../src/ContestSelectDialog.cpp" line="115" />
         <source>Create &amp;&amp; open</source>
         <translation>Crear &amp;&amp; abrir</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="109" />
-        <location filename="../src/ContestSelectDialog.cpp" line="225" />
-        <location filename="../src/ContestSelectDialog.cpp" line="230" />
+        <location filename="../src/ContestSelectDialog.cpp" line="121" />
+        <location filename="../src/ContestSelectDialog.cpp" line="297" />
+        <location filename="../src/ContestSelectDialog.cpp" line="302" />
         <source>New contest</source>
         <translation>Nuevo concurso</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="162" />
+        <location filename="../src/ContestSelectDialog.cpp" line="175" />
         <source>No contest definition found in the rules folder.</source>
         <translation>No se encontró ninguna definición de concurso en la carpeta de reglas.</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="173" />
+        <location filename="../src/ContestSelectDialog.cpp" line="187" />
         <source>Exchange sent</source>
         <translation>Intercambio enviado</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="176" />
+        <location filename="../src/ContestSelectDialog.cpp" line="190" />
         <source>serial number starting at %1</source>
         <translation>número de serie a partir de %1</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="198" />
+        <location filename="../src/ContestSelectDialog.cpp" line="220" />
+        <source>Day %1: %2 UTC</source>
+        <translation>Día %1: %2 UTC</translation>
+    </message>
+    <message>
+        <location filename="../src/ContestSelectDialog.cpp" line="220" />
+        <source>%1 UTC</source>
+        <translation>%1 UTC</translation>
+    </message>
+    <message>
+        <location filename="../src/ContestSelectDialog.cpp" line="229" />
+        <source>%1 %2 is day %3 of this contest (it started on %4 %5):
+your log does not start on the first day.</source>
+        <translation>%1 %2 es el día %3 de este concurso (empezó el %4 %5):
+su log no empieza el primer día.</translation>
+    </message>
+    <message>
+        <location filename="../src/ContestSelectDialog.cpp" line="232" />
+        <source>%1 %2 is not a day of this contest (it starts on a %3):
+every QSO will be OUT OF PERIOD.
+Choose a day of the contest, or remove start_weekday from contest.json.</source>
+        <translation>%1 %2 no es un día de este concurso (empieza en %3):
+todos los QSO serán OUT OF PERIOD.
+Elija un día del concurso, o quite start_weekday de contest.json.</translation>
+    </message>
+    <message>
+        <source>%1 is day %2 of this contest: the contest date is day 1, %3 %4.</source>
+        <translation type="vanished">%1 es el día %2 de este concurso: la fecha del concurso es el día 1, %3 %4.</translation>
+    </message>
+    <message>
+        <source>This contest starts on a %1: the next one is %2.</source>
+        <translation type="vanished">Este concurso empieza en %1: el próximo es el %2.</translation>
+    </message>
+    <message>
+        <source>Use %1</source>
+        <translation type="vanished">Usar %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ContestSelectDialog.cpp" line="270" />
         <source>Delete contest</source>
         <translation>Eliminar el concurso</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="199" />
+        <location filename="../src/ContestSelectDialog.cpp" line="271" />
         <source>Delete contest "%1" and its %2 QSO(s)?
 This cannot be undone.</source>
         <translation>¿Eliminar el concurso «%1» y sus %2 QSO?
 Esta operación no se puede deshacer.</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="203" />
-        <location filename="../src/ContestSelectDialog.cpp" line="238" />
+        <location filename="../src/ContestSelectDialog.cpp" line="275" />
+        <location filename="../src/ContestSelectDialog.cpp" line="310" />
         <source>Database error</source>
         <translation>Error de base de datos</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="225" />
+        <source>%1 %2 is day %3 of this contest. The contest date must be day 1: %4 %5.
+
+Create the contest with the date %4 %5?
+(No: keep %2 — every period then moves by %6 day(s))</source>
+        <translation type="vanished">%1 %2 es el día %3 de este concurso. La fecha del concurso debe ser el día 1: %4 %5.
+
+¿Crear el concurso con la fecha %4 %5?
+(No: mantener %2 — todos los periodos se desplazan entonces %6 día(s))</translation>
+    </message>
+    <message>
+        <source>This contest starts on a %1. Create it with the date of the next one, %2?
+(No: keep %3)</source>
+        <translation type="vanished">Este concurso empieza en %1. ¿Crearlo con la fecha del próximo, %2?
+(No: mantener %3)</translation>
+    </message>
+    <message>
+        <location filename="../src/ContestSelectDialog.cpp" line="297" />
         <source>Please enter your callsign.</source>
         <translation>Introduzca su indicativo.</translation>
     </message>
     <message>
-        <location filename="../src/ContestSelectDialog.cpp" line="230" />
+        <location filename="../src/ContestSelectDialog.cpp" line="302" />
         <source>Please enter: %1</source>
         <translation>Introduzca: %1</translation>
     </message>
@@ -416,75 +470,75 @@ Esta operación no se puede deshacer.</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/MainWindow.cpp" line="86" />
+        <location filename="../src/MainWindow.cpp" line="113" />
         <source>Search (Ctrl+F):  HA6   call:DL*   band:40   freq&gt;7020   time&gt;=06:30   exch:YT7MM   tagged   is:dupe   -band:80m</source>
         <translation>Buscar (Ctrl+F):  HA6   call:DL*   band:40   freq&gt;7020   time&gt;=06:30   exch:YT7MM   tagged   is:dupe   -band:80m</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="90" />
+        <location filename="../src/MainWindow.cpp" line="117" />
         <source>%1 of %2 QSOs shown</source>
         <translation>%1 de %2 QSO mostrados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="92" />
+        <location filename="../src/MainWindow.cpp" line="119" />
         <source>Find:</source>
         <translation>Buscar:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="136" />
+        <location filename="../src/MainWindow.cpp" line="163" />
         <source>Tag / comment…</source>
         <translation>Marca / comentario…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="138" />
+        <location filename="../src/MainWindow.cpp" line="165" />
         <source>Remove tag</source>
         <translation>Quitar la marca</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="140" />
+        <location filename="../src/MainWindow.cpp" line="167" />
         <source>Delete QSO…</source>
         <translation>Eliminar el QSO…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="185" />
-        <location filename="../src/MainWindow.cpp" line="809" />
-        <location filename="../src/MainWindow.cpp" line="856" />
+        <location filename="../src/MainWindow.cpp" line="212" />
+        <location filename="../src/MainWindow.cpp" line="836" />
+        <location filename="../src/MainWindow.cpp" line="883" />
         <source>Database error: %1</source>
         <translation>Error de base de datos: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="191" />
-        <location filename="../src/MainWindow.cpp" line="372" />
+        <location filename="../src/MainWindow.cpp" line="218" />
+        <location filename="../src/MainWindow.cpp" line="399" />
         <source>Scoring script</source>
         <translation>Script de puntuación</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="221" />
+        <location filename="../src/MainWindow.cpp" line="248" />
         <source>updated: %1</source>
         <translation>actualizados: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="222" />
+        <location filename="../src/MainWindow.cpp" line="249" />
         <source>up to date: %1</source>
         <translation>al día: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="223" />
+        <location filename="../src/MainWindow.cpp" line="250" />
         <source>kept local copy — %1</source>
         <translation>se conserva la copia local — %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="224" />
+        <location filename="../src/MainWindow.cpp" line="251" />
         <source>NOT downloaded, no local copy — %1</source>
         <translation>NO descargado, sin copia local — %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="226" />
+        <location filename="../src/MainWindow.cpp" line="253" />
         <source>Data files %1</source>
         <translation>Archivos de datos %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="230" />
+        <location filename="../src/MainWindow.cpp" line="257" />
         <source>Could not be downloaded, and there is no local copy:
 %1
 
@@ -495,201 +549,201 @@ Esta operación no se puede deshacer.</translation>
 </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="232" />
+        <location filename="../src/MainWindow.cpp" line="259" />
         <source>Could not be downloaded; the local copy is used:
 %1</source>
         <translation>No se pudo descargar; se usa la copia local:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="233" />
-        <location filename="../src/MainWindow.cpp" line="404" />
+        <location filename="../src/MainWindow.cpp" line="260" />
+        <location filename="../src/MainWindow.cpp" line="431" />
         <source>Update data files</source>
         <translation>Actualizar los archivos de datos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="261" />
+        <location filename="../src/MainWindow.cpp" line="288" />
         <source>&amp;Contest</source>
         <translation>&amp;Concurso</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="262" />
+        <location filename="../src/MainWindow.cpp" line="289" />
         <source>&amp;Open / new contest…</source>
         <translation>&amp;Abrir / nuevo concurso…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="263" />
+        <location filename="../src/MainWindow.cpp" line="290" />
         <source>Export &amp;Cabrillo…</source>
         <translation>Exportar &amp;Cabrillo…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="264" />
+        <location filename="../src/MainWindow.cpp" line="291" />
         <source>Export &amp;ADIF…</source>
         <translation>Exportar A&amp;DIF…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="265" />
+        <location filename="../src/MainWindow.cpp" line="292" />
         <source>&amp;Update data files from network</source>
         <translation>Act&amp;ualizar los archivos de datos desde la red</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="268" />
+        <location filename="../src/MainWindow.cpp" line="295" />
         <source>&amp;Quit</source>
         <translation>&amp;Salir</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="270" />
+        <location filename="../src/MainWindow.cpp" line="297" />
         <source>C&amp;onfiguration</source>
         <translation>C&amp;onfiguración</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="271" />
+        <location filename="../src/MainWindow.cpp" line="298" />
         <source>&amp;Contest options…</source>
         <translation>Opciones del &amp;concurso…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="272" />
+        <location filename="../src/MainWindow.cpp" line="299" />
         <source>&amp;Station…</source>
         <translation>&amp;Estación…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="273" />
+        <location filename="../src/MainWindow.cpp" line="300" />
         <source>&amp;Keyer…</source>
         <translation>&amp;Keyer…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="274" />
+        <location filename="../src/MainWindow.cpp" line="301" />
         <source>CW &amp;messages…</source>
         <translation>&amp;Mensajes CW…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="275" />
+        <location filename="../src/MainWindow.cpp" line="302" />
         <source>&amp;TRX control…</source>
         <translation>Control &amp;TRX…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="276" />
+        <location filename="../src/MainWindow.cpp" line="303" />
         <source>&amp;Paths…</source>
         <translation>&amp;Rutas…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="277" />
+        <location filename="../src/MainWindow.cpp" line="304" />
         <source>&amp;Language…</source>
         <translation>&amp;Idioma…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="279" />
+        <location filename="../src/MainWindow.cpp" line="306" />
         <source>&amp;Log</source>
         <translation>&amp;Log</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="280" />
+        <location filename="../src/MainWindow.cpp" line="307" />
         <source>&amp;Find…</source>
         <translation>&amp;Buscar…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="281" />
+        <location filename="../src/MainWindow.cpp" line="308" />
         <source>C&amp;lear entry line and search</source>
         <translation>&amp;Vaciar la línea de entrada y la búsqueda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="282" />
+        <location filename="../src/MainWindow.cpp" line="309" />
         <source>&amp;Tag last QSO…</source>
         <translation>&amp;Marcar el último QSO…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="285" />
+        <location filename="../src/MainWindow.cpp" line="312" />
         <source>Band &amp;up</source>
         <translation>Banda &amp;siguiente</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="289" />
+        <location filename="../src/MainWindow.cpp" line="316" />
         <source>Band &amp;down</source>
         <translation>Banda &amp;anterior</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="294" />
+        <location filename="../src/MainWindow.cpp" line="321" />
         <source>&amp;Windows</source>
         <translation>&amp;Ventanas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="296" />
+        <location filename="../src/MainWindow.cpp" line="323" />
         <source>&amp;Help</source>
         <translation>A&amp;yuda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="297" />
+        <location filename="../src/MainWindow.cpp" line="324" />
         <source>&amp;Keys and commands</source>
         <translation>&amp;Teclas y comandos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="298" />
+        <location filename="../src/MainWindow.cpp" line="325" />
         <source>&amp;About qTLF</source>
         <translation>&amp;Acerca de qTLF</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="327" />
+        <location filename="../src/MainWindow.cpp" line="354" />
         <source>Error in %1 (see console)</source>
         <translation>Error en %1 (ver la consola)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="349" />
+        <location filename="../src/MainWindow.cpp" line="376" />
         <source>&amp;Reload rules, scoring and windows</source>
         <translation>&amp;Recargar reglas, puntuación y ventanas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="358" />
+        <location filename="../src/MainWindow.cpp" line="385" />
         <source>Reload rules</source>
         <translation>Recargar las reglas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="376" />
+        <location filename="../src/MainWindow.cpp" line="403" />
         <source>Rules reloaded from %1</source>
         <translation>Reglas recargadas desde %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="382" />
-        <location filename="../src/MainWindow.cpp" line="496" />
+        <location filename="../src/MainWindow.cpp" line="409" />
+        <location filename="../src/MainWindow.cpp" line="523" />
         <source>Enter a callsign</source>
         <translation>Introduzca un indicativo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="388" />
+        <location filename="../src/MainWindow.cpp" line="415" />
         <source>%1 is required</source>
         <translation>%1 es obligatorio</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="394" />
+        <location filename="../src/MainWindow.cpp" line="421" />
         <source>No valid band: enter a frequency or choose a band</source>
         <translation>No hay banda válida: introduzca una frecuencia o elija una banda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="405" />
+        <location filename="../src/MainWindow.cpp" line="432" />
         <source>No data file of this contest has a "url" in %1/contest.json.</source>
         <translation>Ningún archivo de datos de este concurso tiene una «url» en %1/contest.json.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="411" />
+        <location filename="../src/MainWindow.cpp" line="438" />
         <source>Downloading data files: %1…</source>
         <translation>Descargando los archivos de datos: %1…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="437" />
+        <location filename="../src/MainWindow.cpp" line="464" />
         <source>%1 (continents unknown — Contest › Update data files)</source>
         <translation>%1 (continentes desconocidos — Concurso › Actualizar los archivos de datos)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="447" />
+        <location filename="../src/MainWindow.cpp" line="474" />
         <source>&lt;a href='update' style='color:#dc3545; font-weight:bold'&gt;%1 missing&lt;/a&gt;</source>
         <translation>&lt;a href='update' style='color:#dc3545; font-weight:bold'&gt;falta %1&lt;/a&gt;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="448" />
+        <location filename="../src/MainWindow.cpp" line="475" />
         <source>&lt;b style='color:#dc3545'&gt;%1 missing&lt;/b&gt;</source>
         <translation>&lt;b style='color:#dc3545'&gt;falta %1&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="449" />
+        <location filename="../src/MainWindow.cpp" line="476" />
         <source>%1
 
 Without it: no country, continent, DXCC or zones (scores that use them may be wrong, no pre-fill from it).
@@ -700,155 +754,155 @@ Sin este archivo: no hay país, continente, DXCC ni zonas (las puntuaciones que 
 %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="452" />
+        <location filename="../src/MainWindow.cpp" line="479" />
         <source>Click (or Contest › Update data files, Ctrl+U) to download it.</source>
         <translation>Haga clic (o Concurso › Actualizar los archivos de datos, Ctrl+U) para descargarlo.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="453" />
+        <location filename="../src/MainWindow.cpp" line="480" />
         <source>Copy %1 into %2.</source>
         <translation>Copie %1 en %2.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="520" />
-        <location filename="../src/MainWindow.cpp" line="694" />
+        <location filename="../src/MainWindow.cpp" line="547" />
+        <location filename="../src/MainWindow.cpp" line="721" />
         <source>Database error</source>
         <translation>Error de base de datos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="526" />
+        <location filename="../src/MainWindow.cpp" line="553" />
         <source>Logged %1 on %2 at %3  %4</source>
         <translation>%1 registrado en %2 a las %3  %4</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="575" />
+        <location filename="../src/MainWindow.cpp" line="602" />
         <source>DUPE — %1 already worked on %2</source>
         <translation>DUPE — %1 ya trabajado en %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="579" />
+        <location filename="../src/MainWindow.cpp" line="606" />
         <source>Worked on %1</source>
         <translation>Trabajado en %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="643" />
+        <location filename="../src/MainWindow.cpp" line="670" />
         <source>Scoring error</source>
         <translation>Error de puntuación</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="647" />
+        <location filename="../src/MainWindow.cpp" line="674" />
         <source>QSOs: %1</source>
         <translation>QSO: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="651" />
+        <location filename="../src/MainWindow.cpp" line="678" />
         <source>%1 pts x %2 mults</source>
         <translation>%1 pts x %2 mult</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="654" />
+        <location filename="../src/MainWindow.cpp" line="681" />
         <source>%1 pts</source>
         <translation>%1 pts</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="656" />
+        <location filename="../src/MainWindow.cpp" line="683" />
         <source>Score: %1</source>
         <translation>Puntuación: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="675" />
+        <location filename="../src/MainWindow.cpp" line="702" />
         <source>Tag QSO</source>
         <translation>Marcar el QSO</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="676" />
+        <location filename="../src/MainWindow.cpp" line="703" />
         <source>Comment for %1 (%2 %3):</source>
         <translation>Comentario para %1 (%2 %3):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="688" />
+        <location filename="../src/MainWindow.cpp" line="715" />
         <source>Delete QSO</source>
         <translation>Eliminar el QSO</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="689" />
+        <location filename="../src/MainWindow.cpp" line="716" />
         <source>Delete QSO with %1 on %2 at %3 UTC?</source>
         <translation>¿Eliminar el QSO con %1 en %2 a las %3 UTC?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="711" />
+        <location filename="../src/MainWindow.cpp" line="738" />
         <source>%1 kHz is outside the contest bands</source>
         <translation>%1 kHz está fuera de las bandas del concurso</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="712" />
+        <location filename="../src/MainWindow.cpp" line="739" />
         <source>QSY %1 kHz (%2)</source>
         <translation>QSY %1 kHz (%2)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="731" />
+        <location filename="../src/MainWindow.cpp" line="758" />
         <source>Band %1</source>
         <translation>Banda %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="732" />
+        <location filename="../src/MainWindow.cpp" line="759" />
         <source>Unknown band '%1'. Bands: %2</source>
         <translation>Banda desconocida «%1». Bandas: %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="739" />
+        <location filename="../src/MainWindow.cpp" line="766" />
         <source>Modes: %1</source>
         <translation>Modos: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="750" />
+        <location filename="../src/MainWindow.cpp" line="777" />
         <source>Last QSO tagged</source>
         <translation>Último QSO marcado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="769" />
+        <location filename="../src/MainWindow.cpp" line="796" />
         <source>Unknown command '%1' — type :help</source>
         <translation>Comando desconocido «%1» — escriba :help</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="778" />
-        <location filename="../src/MainWindow.cpp" line="815" />
+        <location filename="../src/MainWindow.cpp" line="805" />
+        <location filename="../src/MainWindow.cpp" line="842" />
         <source>Export Cabrillo</source>
         <translation>Exportar Cabrillo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="780" />
+        <location filename="../src/MainWindow.cpp" line="807" />
         <source>Cabrillo log (*.log *.cbr);;All files (*)</source>
         <translation>Log Cabrillo (*.log *.cbr);;Todos los archivos (*)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="787" />
+        <location filename="../src/MainWindow.cpp" line="814" />
         <source>Cabrillo header — %1</source>
         <translation>Cabecera Cabrillo — %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="790" />
+        <location filename="../src/MainWindow.cpp" line="817" />
         <source>CALLSIGN: &lt;b&gt;%1&lt;/b&gt;&lt;br&gt;NAME: %2&lt;br&gt;EMAIL: %3&lt;br&gt;ADDRESS: %4&lt;br&gt;&lt;i&gt;(Configuration › Station)&lt;/i&gt;</source>
         <translation>CALLSIGN: &lt;b&gt;%1&lt;/b&gt;&lt;br&gt;NAME: %2&lt;br&gt;EMAIL: %3&lt;br&gt;ADDRESS: %4&lt;br&gt;&lt;i&gt;(Configuración › Estación)&lt;/i&gt;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="817" />
+        <location filename="../src/MainWindow.cpp" line="844" />
         <source>Cabrillo written to %1</source>
         <translation>Cabrillo escrito en %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="826" />
-        <location filename="../src/MainWindow.cpp" line="838" />
+        <location filename="../src/MainWindow.cpp" line="853" />
+        <location filename="../src/MainWindow.cpp" line="865" />
         <source>Export ADIF</source>
         <translation>Exportar ADIF</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="828" />
+        <location filename="../src/MainWindow.cpp" line="855" />
         <source>ADIF file (*.adi);;All files (*)</source>
         <translation>Archivo ADIF (*.adi);;Todos los archivos (*)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="840" />
+        <location filename="../src/MainWindow.cpp" line="867" />
         <source>ADIF written to %1 (%n QSO(s))</source>
         <translation>
             <numerusform>ADIF escrito en %1 (%n QSO)</numerusform>
@@ -856,104 +910,109 @@ Sin este archivo: no hay país, continente, DXCC ni zonas (las puntuaciones que 
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="858" />
+        <location filename="../src/MainWindow.cpp" line="885" />
         <source>Contest options saved</source>
         <translation>Opciones del concurso guardadas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="882" />
+        <location filename="../src/MainWindow.cpp" line="908" />
+        <source>&lt;b&gt;Day %1/%2 · %3&lt;/b&gt; — </source>
+        <translation>&lt;b&gt;Día %1/%2 · %3&lt;/b&gt; — </translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="918" />
         <source> (period %1/%2)</source>
         <translation> (periodo %1/%2)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="884" />
+        <location filename="../src/MainWindow.cpp" line="920" />
         <source>Contest starts in %1</source>
         <translation>El concurso empieza en %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="884" />
+        <location filename="../src/MainWindow.cpp" line="920" />
         <source>Next period in %1</source>
         <translation>Próximo periodo en %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="889" />
+        <location filename="../src/MainWindow.cpp" line="925" />
         <source>&lt;b style='color:#28a745'&gt;Contest running&lt;/b&gt;%1 — %2 left</source>
         <translation>&lt;b style='color:#28a745'&gt;Concurso en curso&lt;/b&gt;%1 — quedan %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="894" />
+        <location filename="../src/MainWindow.cpp" line="930" />
         <source>Contest over</source>
         <translation>Concurso terminado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="900" />
+        <location filename="../src/MainWindow.cpp" line="936" />
         <source>qTLF — keys and commands</source>
         <translation>qTLF — teclas y comandos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="902" />
+        <location filename="../src/MainWindow.cpp" line="938" />
         <source>&lt;h3&gt;Entry line&lt;/h3&gt;&lt;table cellspacing=4&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;TAB&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Call ⇄ %1 (pre-filled from the log, then call_exchange or cty.dat)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;ENTER&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Smart key: sends the CW message of the current step and logs the QSO at the end of the sequence (date/time taken at that moment)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;ESC&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Always stops CW / auto-CQ, then: Call empty → clear Call + exchange; Call filled → clear Call; exchange empty → back to Call; exchange filled → clear exchange&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Toggle CQ / S&amp;amp;P mode&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1…F12&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Send CW message (F12 = auto-CQ on/off). Right-click a key to modify it&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;PgUp / PgDn&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Call empty: CW speed ±1 WPM. Call filled: 2nd digit of the RST (cursor in Call = RST sent, cursor in exchange = RST received)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+ENTER&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Log the QSO without sending CW&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;TAB&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Call ⇄ exchange received (Log button → exchange received)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+↑ / Ctrl+↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Next / previous band&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+F&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Search the log (ESC clears the search)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+L&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Clear Call, exchange received and search, cursor in Call&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+T&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Tag the last QSO with a comment&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+R&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Reload scoring.js, data files and QML windows&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;h3&gt;ENTER sequence&lt;/h3&gt;&lt;table cellspacing=4&gt;&lt;tr&gt;&lt;th&gt;&lt;/th&gt;&lt;th align=left&gt;CQ mode&lt;/th&gt;&lt;th align=left&gt;S&amp;amp;P mode&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Call empty&lt;/td&gt;&lt;td&gt;F1 (CQ)&lt;/td&gt;&lt;td&gt;my call (%)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Call filled&lt;/td&gt;&lt;td&gt;F3, go to exchange&lt;/td&gt;&lt;td&gt;F2, go to exchange&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Exchange empty&lt;/td&gt;&lt;td&gt;F3&lt;/td&gt;&lt;td&gt;F2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Exchange filled&lt;/td&gt;&lt;td&gt;CQ_TU_MSG (13) + log&lt;/td&gt;&lt;td&gt;S&amp;amp;P_TU_MSG (14), go to Log button&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Log button&lt;/td&gt;&lt;td&gt;CQ_TU_MSG (13) + log&lt;/td&gt;&lt;td&gt;log (no CW) — TAB: back to exchange&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Call is a DUPE&lt;/td&gt;&lt;td&gt;F7 (QSO B4)&lt;/td&gt;&lt;td&gt;F7 (QSO B4)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;h3&gt;Commands typed in the Call field&lt;/h3&gt;&lt;table cellspacing=4&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;7025&lt;/b&gt; or &lt;b&gt;3.535&lt;/b&gt;&lt;/td&gt;&lt;td&gt;QSY (kHz or MHz)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:band 40&lt;/b&gt;&lt;/td&gt;&lt;td&gt;change band&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:mode CW&lt;/b&gt;&lt;/td&gt;&lt;td&gt;change mode&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:tag text&lt;/b&gt;&lt;/td&gt;&lt;td&gt;tag the last QSO with a comment&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:del&lt;/b&gt;&lt;/td&gt;&lt;td&gt;delete the last QSO&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:find text&lt;/b&gt;&lt;/td&gt;&lt;td&gt;search the log&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:cab&lt;/b&gt; / &lt;b&gt;:write&lt;/b&gt;&lt;/td&gt;&lt;td&gt;export Cabrillo&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:adif&lt;/b&gt;&lt;/td&gt;&lt;td&gt;export ADIF&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:score&lt;/b&gt;, &lt;b&gt;:cfg&lt;/b&gt;, &lt;b&gt;:reload&lt;/b&gt;, &lt;b&gt;:open&lt;/b&gt;, &lt;b&gt;:quit&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;h3&gt;Search syntax&lt;/h3&gt;&lt;p&gt;Words match any field. &lt;code&gt;call:HA*&lt;/code&gt; &lt;code&gt;band:40&lt;/code&gt; &lt;code&gt;freq&amp;gt;7020&lt;/code&gt; &lt;code&gt;time&amp;gt;=06:30&lt;/code&gt; &lt;code&gt;date=2026-11-01&lt;/code&gt; &lt;code&gt;exch:YT7MM&lt;/code&gt; &lt;code&gt;comment:check&lt;/code&gt; &lt;code&gt;tagged&lt;/code&gt; &lt;code&gt;is:dupe&lt;/code&gt; &lt;code&gt;is:invalid&lt;/code&gt;; prefix with &lt;code&gt;-&lt;/code&gt; to exclude.&lt;/p&gt;&lt;p&gt;Edit any cell of the log by double-clicking it. Click 🗑 to delete a QSO.&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Línea de entrada&lt;/h3&gt;&lt;table cellspacing=4&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;TAB&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Indicativo ⇄ %1 (prerrellenado desde el log, luego desde call_exchange o cty.dat)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;ENTER&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Tecla inteligente: envía el mensaje CW del paso actual y registra el QSO al final de la secuencia (fecha/hora tomadas en ese momento)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;ESC&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Detiene siempre el CW / el auto-CQ, luego: indicativo vacío → borra indicativo + intercambio; indicativo lleno → borra el indicativo; intercambio vacío → vuelve al indicativo; intercambio lleno → borra el intercambio&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Cambia modo CQ / S&amp;amp;P&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1…F12&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Envía un mensaje CW (F12 = auto-CQ sí/no). Clic derecho en una tecla para modificarla&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;PgUp / PgDn&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Indicativo vacío: velocidad CW ±1 WPM. Indicativo lleno: 2.º dígito del RST (cursor en el indicativo = RST enviado, cursor en el intercambio = RST recibido)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+ENTER&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Registra el QSO sin enviar CW&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;TAB&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Indicativo ⇄ intercambio recibido (botón Log → intercambio recibido)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+↑ / Ctrl+↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Banda siguiente / anterior&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+F&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Buscar en el log (ESC borra la búsqueda)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+L&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Borra el indicativo, el intercambio recibido y la búsqueda, cursor en el indicativo&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+T&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Marca el último QSO con un comentario&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+R&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Recarga scoring.js, los archivos de datos y las ventanas QML&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;h3&gt;Secuencia ENTER&lt;/h3&gt;&lt;table cellspacing=4&gt;&lt;tr&gt;&lt;th&gt;&lt;/th&gt;&lt;th align=left&gt;Modo CQ&lt;/th&gt;&lt;th align=left&gt;Modo S&amp;amp;P&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Indicativo vacío&lt;/td&gt;&lt;td&gt;F1 (CQ)&lt;/td&gt;&lt;td&gt;mi indicativo (%)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Indicativo lleno&lt;/td&gt;&lt;td&gt;F3, va al intercambio&lt;/td&gt;&lt;td&gt;F2, va al intercambio&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Intercambio vacío&lt;/td&gt;&lt;td&gt;F3&lt;/td&gt;&lt;td&gt;F2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Intercambio lleno&lt;/td&gt;&lt;td&gt;CQ_TU_MSG (13) + registro&lt;/td&gt;&lt;td&gt;S&amp;amp;P_TU_MSG (14), va al botón Log&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Botón Log&lt;/td&gt;&lt;td&gt;CQ_TU_MSG (13) + registro&lt;/td&gt;&lt;td&gt;registro (sin CW) — TAB: vuelve al intercambio&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;El indicativo es un DUPE&lt;/td&gt;&lt;td&gt;F7 (QSO B4)&lt;/td&gt;&lt;td&gt;F7 (QSO B4)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;h3&gt;Comandos escritos en el campo Indicativo&lt;/h3&gt;&lt;table cellspacing=4&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;7025&lt;/b&gt; o &lt;b&gt;3.535&lt;/b&gt;&lt;/td&gt;&lt;td&gt;QSY (kHz o MHz)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:band 40&lt;/b&gt;&lt;/td&gt;&lt;td&gt;cambia de banda&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:mode CW&lt;/b&gt;&lt;/td&gt;&lt;td&gt;cambia de modo&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:tag texto&lt;/b&gt;&lt;/td&gt;&lt;td&gt;marca el último QSO con un comentario&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:del&lt;/b&gt;&lt;/td&gt;&lt;td&gt;elimina el último QSO&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:find texto&lt;/b&gt;&lt;/td&gt;&lt;td&gt;busca en el log&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:cab&lt;/b&gt; / &lt;b&gt;:write&lt;/b&gt;&lt;/td&gt;&lt;td&gt;exportación Cabrillo&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:adif&lt;/b&gt;&lt;/td&gt;&lt;td&gt;exportación ADIF&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;:score&lt;/b&gt;, &lt;b&gt;:cfg&lt;/b&gt;, &lt;b&gt;:reload&lt;/b&gt;, &lt;b&gt;:open&lt;/b&gt;, &lt;b&gt;:quit&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;h3&gt;Sintaxis de búsqueda&lt;/h3&gt;&lt;p&gt;Las palabras buscan en todos los campos. &lt;code&gt;call:HA*&lt;/code&gt; &lt;code&gt;band:40&lt;/code&gt; &lt;code&gt;freq&amp;gt;7020&lt;/code&gt; &lt;code&gt;time&amp;gt;=06:30&lt;/code&gt; &lt;code&gt;date=2026-11-01&lt;/code&gt; &lt;code&gt;exch:YT7MM&lt;/code&gt; &lt;code&gt;comment:check&lt;/code&gt; &lt;code&gt;tagged&lt;/code&gt; &lt;code&gt;is:dupe&lt;/code&gt; &lt;code&gt;is:invalid&lt;/code&gt;; prefijo &lt;code&gt;-&lt;/code&gt; para excluir.&lt;/p&gt;&lt;p&gt;Doble clic en una celda del log para modificarla. Clic en 🗑 para eliminar un QSO.&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="967" />
+        <location filename="../src/MainWindow.cpp" line="1003" />
         <source>TRX: &lt;span style='color:#dc3545'&gt;%1 not available&lt;/span&gt;</source>
         <translation>TRX: &lt;span style='color:#dc3545'&gt;%1 no disponible&lt;/span&gt;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="974" />
+        <location filename="../src/MainWindow.cpp" line="1010" />
         <source>TRX: %1 …</source>
         <translation>TRX: %1 …</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="993" />
+        <location filename="../src/MainWindow.cpp" line="1029" />
         <source>TRX: &lt;span style='color:#28a745'&gt;●&lt;/span&gt; %1</source>
         <translation>TRX: &lt;span style='color:#28a745'&gt;●&lt;/span&gt; %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="994" />
+        <location filename="../src/MainWindow.cpp" line="1030" />
         <source>Rig connected</source>
         <translation>Radio conectada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="995" />
+        <location filename="../src/MainWindow.cpp" line="1031" />
         <source>TRX connected: %1</source>
         <translation>TRX conectado: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="999" />
+        <location filename="../src/MainWindow.cpp" line="1035" />
         <source>TRX: &lt;span style='color:#dc3545'&gt;●&lt;/span&gt; %1</source>
         <translation>TRX: &lt;span style='color:#dc3545'&gt;●&lt;/span&gt; %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1000" />
+        <location filename="../src/MainWindow.cpp" line="1036" />
         <source>qTLF retries every 5 s — Configuration › TRX</source>
         <translation>qTLF reintenta cada 5 s — Configuración › TRX</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1001" />
+        <location filename="../src/MainWindow.cpp" line="1037" />
         <source>TRX: %1</source>
         <translation>TRX: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1033" />
+        <location filename="../src/MainWindow.cpp" line="1069" />
         <source>&lt;b style='color:#dc3545'&gt;Band locked on %1 — %2&lt;/b&gt;</source>
         <translation>&lt;b style='color:#dc3545'&gt;Banda bloqueada en %1 — %2&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1034" />
+        <location filename="../src/MainWindow.cpp" line="1070" />
         <source>&lt;span style='color:#b8860b'&gt;%1 locked %2&lt;/span&gt;</source>
         <translation>&lt;span style='color:#b8860b'&gt;%1 bloqueada %2&lt;/span&gt;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1035" />
+        <location filename="../src/MainWindow.cpp" line="1071" />
         <source>Contest rule: at least %1 min on a band, counted from the first QSO on the band (%2 UTC).
 QSOs on another band before %3 UTC are marked BAND CHANGE.</source>
         <translation>Regla del concurso: al menos %1 min en una banda, contados desde el primer QSO en la banda (%2 UTC).
 Los QSO en otra banda antes de las %3 UTC se marcan BAND CHANGE.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="1043" />
+        <location filename="../src/MainWindow.cpp" line="1079" />
         <source>Band change too early: QSOs on %1 before %2 UTC are invalid (BAND CHANGE). Stay on %3 for %4 more.</source>
         <translation>Cambio de banda demasiado pronto: los QSO en %1 antes de las %2 UTC no son válidos (BAND CHANGE). Quédese en %3 otros %4.</translation>
     </message>
@@ -1753,12 +1812,12 @@ País  (una línea ADDRESS cada una en el log Cabrillo)</translation>
 <context>
     <name>WinKeyer</name>
     <message>
-        <location filename="../src/Keyer.cpp" line="394" />
+        <location filename="../src/Keyer.cpp" line="398" />
         <source>no answer from a WinKeyer on %1 (wrong port? WinKeyer not connected?)</source>
         <translation>sin respuesta de un WinKeyer en %1 (¿puerto erróneo? ¿WinKeyer no conectado?)</translation>
     </message>
     <message>
-        <location filename="../src/Keyer.cpp" line="479" />
+        <location filename="../src/Keyer.cpp" line="499" />
         <source>WinKeyer: %1</source>
         <translation>WinKeyer: %1</translation>
     </message>

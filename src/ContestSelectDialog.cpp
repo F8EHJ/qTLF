@@ -1,10 +1,16 @@
 #include "ContestSelectDialog.h"
 
+#include "Translations.h"
+
 #include "CabrilloFieldsForm.h"
 #include "Database.h"
 
 #include <QComboBox>
 #include <QDateEdit>
+#include <QSet>
+#include <QTextDocument>
+
+#include <cmath>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -85,6 +91,12 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     form->addRow(tr("Contest rules"), m_rulesCombo);
     form->addRow(QString(), m_rulesInfo);
     form->addRow(tr("Contest date"), m_date);
+    // periods of the contest with their week days, and the start-day hint (schedule.start_weekday)
+    m_schedule = new QLabel(newPage);
+    m_schedule->setWordWrap(false);            // one line per period: the dialog grows with the lines
+    m_schedule->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_schedule->setTextFormat(Qt::RichText);
+    form->addRow(QString(), m_schedule);
     form->addRow(tr("Log name"), m_name);
     form->addRow(tr("My callsign"), m_call);
     form->addRow(m_exchLabel, m_exch);
@@ -112,6 +124,7 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     connect(m_date, &QDateEdit::dateChanged, this, [this] {
         if (const ContestRules *r = currentRules())
             m_name->setText(QString("%1 %2").arg(r->shortName).arg(m_date->date().year()));
+        updateSchedule();
     });
 
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
@@ -169,6 +182,7 @@ void ContestSelectDialog::onRulesChanged()
     m_fields->setFields(r->cabrilloFields);
     m_date->setDate(r->nextDefaultDate(QDate::currentDate()));
     m_name->setText(QString("%1 %2").arg(r->shortName).arg(m_date->date().year()));
+    updateSchedule();
     const bool fixed = r->exchSentType == "fixed";
     m_exchLabel->setText(fixed ? r->exchSentLabel : tr("Exchange sent"));
     m_exch->setEnabled(fixed);
@@ -176,6 +190,64 @@ void ContestSelectDialog::onRulesChanged()
                                      : tr("serial number starting at %1").arg(r->formatSerial(r->serialStart)));
     if (!fixed)
         m_exch->clear();
+}
+
+void ContestSelectDialog::updateSchedule()
+{
+    const ContestRules *r = currentRules();
+    if (!r || r->periods.isEmpty()) {
+        m_schedule->clear();
+        m_schedule->hide();
+        return;
+    }
+    const QDate d = m_date->date();
+    const QDateTime day0(r->day0(d), QTime(0, 0), Qt::UTC);     // start_weekday: the contest's day 1
+    const int span = r->spanDays();
+    auto when = [](const QDateTime &t) {
+        return QString("%1 %2").arg(Translations::dayName(t.date().dayOfWeek(), true), t.toString("yyyy-MM-dd HH:mm"));
+    };
+    QStringList lines;
+    const auto periods = r->periodsUtc(d);
+    QSet<QDate> startDays;                     // "Day n:" only when the periods start on several days
+    for (const auto &p : periods)
+        startDays.insert(p.first.date());
+    const bool numbered = span > 1 && startDays.size() > 1;
+    for (const auto &p : periods) {
+        const int day = int(day0.daysTo(QDateTime(p.first.date(), QTime(0, 0), Qt::UTC))) + 1;
+        const QString range = p.first.date() == p.second.addSecs(-1).date()
+                                  ? QString("%1–%2").arg(when(p.first), p.second.toString("HH:mm"))
+                                  : QString("%1 → %2").arg(when(p.first), when(p.second));
+        lines << (numbered ? tr("Day %1: %2 UTC").arg(day).arg(range) : tr("%1 UTC").arg(range));
+    }
+    QString html = lines.join("<br>").toHtmlEscaped().replace("&lt;br&gt;", "<br>");
+    // start_weekday: nothing is moved, the operator is only told where his date is in the contest
+    const QDate start = r->day0(d);
+    if (start != d) {
+        const QString startDay = Translations::dayName(start.dayOfWeek(), false, false);
+        const int n = r->contestDay(d);
+        const QString msg = n > 0
+            ? tr("%1 %2 is day %3 of this contest (it started on %4 %5):\nyour log does not start on the first day.")
+                  .arg(Translations::dayName(d.dayOfWeek()), d.toString("yyyy-MM-dd")).arg(n)
+                  .arg(startDay, start.toString("yyyy-MM-dd"))
+            : tr("%1 %2 is not a day of this contest (it starts on a %3):\nevery QSO will be OUT OF PERIOD.\n"
+                 "Choose a day of the contest, or remove start_weekday from contest.json.")
+                  .arg(Translations::dayName(d.dayOfWeek()), d.toString("yyyy-MM-dd"), startDay);
+        html += QString("<br><span style='color:%1'><b>%2</b></span>")
+                    .arg(n > 0 ? "#b8860b" : "#dc3545", msg.toHtmlEscaped().replace("\n", "<br>"));
+    }
+    m_schedule->setText(html);
+    m_schedule->show();
+    // room for every line, and the dialog grows if needed (the tab page does not ask for it)
+    QTextDocument doc;                         // exact height of the rich text (one line per entry)
+    doc.setDefaultFont(m_schedule->font());
+    doc.setDocumentMargin(0);
+    doc.setHtml(html);
+    m_schedule->setFixedHeight(int(std::ceil(doc.size().height())) + 6);
+    if (layout()) {
+        layout()->activate();
+        if (height() < minimumSizeHint().height())
+            resize(width(), minimumSizeHint().height());
+    }
 }
 
 void ContestSelectDialog::openSelected()

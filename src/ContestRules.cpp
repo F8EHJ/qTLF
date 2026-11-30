@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QTime>
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -98,6 +99,12 @@ bool ContestRules::load(const QString &d, QString *error)
     const QJsonObject dd = sch["default_date"].toObject();
     defaultMonth = dd["month"].toInt();
     defaultDay = dd["day"].toInt();
+    startWeekday = 0;
+    if (sch.contains("start_weekday")) {
+        startWeekday = weekdayFromName(sch["start_weekday"].toString());
+        if (!startWeekday)
+            return fail("schedule.start_weekday: a day name in English (\"saturday\", \"sunday\"…)");
+    }
     periods.clear();
     for (const QJsonValue &v : sch["periods"].toArray()) {
         const QJsonObject o = v.toObject();
@@ -123,6 +130,20 @@ bool ContestRules::load(const QString &d, QString *error)
     }
     std::sort(periods.begin(), periods.end(),
               [](const PeriodDef &a, const PeriodDef &b) { return a.startMinutes < b.startMinutes; });
+    // overlapping periods are refused: almost always a typing error, and a QSO in the common part
+    // would belong to two periods (band_change, period number, contest end)
+    auto when = [](int minutes) {
+        return QString("day %1 %2").arg(minutes / 1440)
+            .arg(QTime(0, 0).addSecs((minutes % 1440) * 60).toString("HH:mm"));
+    };
+    for (int i = 1; i < periods.size(); ++i) {
+        const PeriodDef &a = periods[i - 1], &b = periods[i];
+        if (b.startMinutes < a.startMinutes + a.durationMinutes)
+            return fail(QString("schedule.periods: two periods overlap: %1 → %2 and %3 → %4 "
+                                "(merge them into one period, or fix day / end_day / the times)")
+                            .arg(when(a.startMinutes), when(a.startMinutes + a.durationMinutes),
+                                 when(b.startMinutes), when(b.startMinutes + b.durationMinutes)));
+    }
 
     // ---- bands / modes
     bands.clear();
@@ -398,12 +419,43 @@ QDate ContestRules::nextDefaultDate(const QDate &from) const
     return d;
 }
 
+int ContestRules::spanDays() const
+{
+    int lastEnd = 0;
+    for (const PeriodDef &p : periods)
+        lastEnd = qMax(lastEnd, p.startMinutes + p.durationMinutes);
+    return lastEnd > 0 ? (lastEnd - 1) / 1440 + 1 : 0;
+}
+
+QDate ContestRules::day0(const QDate &d) const
+{
+    if (!startWeekday || !d.isValid())
+        return d;
+    return d.addDays(-((d.dayOfWeek() - startWeekday + 7) % 7));    // back to the last start weekday
+}
+
+int ContestRules::contestDay(const QDate &d) const
+{
+    const qint64 n = day0(d).daysTo(d) + 1;
+    return n <= qMax(1, spanDays()) ? int(n) : 0;
+}
+
+int ContestRules::weekdayFromName(const QString &name)
+{
+    static const char *days[] = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"};
+    const QString n = name.trimmed().toLower();
+    for (int i = 0; i < 7; ++i)
+        if (n.size() >= 3 && QString::fromLatin1(days[i]).startsWith(n))
+            return i + 1;
+    return 0;
+}
+
 QList<QPair<QDateTime, QDateTime>> ContestRules::periodsUtc(const QDate &d) const
 {
     QList<QPair<QDateTime, QDateTime>> out;
-    const QDateTime day0(d, QTime(0, 0), Qt::UTC);
+    const QDateTime start(day0(d), QTime(0, 0), Qt::UTC);     // start_weekday: the contest's day 1
     for (const PeriodDef &p : periods) {
-        const QDateTime s = day0.addSecs(qint64(p.startMinutes) * 60);
+        const QDateTime s = start.addSecs(qint64(p.startMinutes) * 60);
         out << qMakePair(s, s.addSecs(qint64(p.durationMinutes) * 60));
     }
     return out;

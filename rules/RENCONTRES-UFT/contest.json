@@ -1,9 +1,10 @@
 {
     "name": "Rencontres UFT",
     "short_name": "RENCONTRES-UFT",
-    "description": "Union Française des Télégraphistes — CW. Saturday 0500-0800 and 1500-1800 UTC, Sunday 0700-1000 UTC. Create the contest with the date of the SATURDAY.",
+    "description": "Union Française des Télégraphistes — CW. Saturday 0500-0800 and 1500-1800 UTC, Sunday 0700-1000 UTC.",
 
     "schedule": {
+        "start_weekday": "saturday",
         "periods": [
             { "day": 0, "start_utc": "05:00", "end_utc": "08:00" },
             { "day": 0, "start_utc": "15:00", "end_utc": "18:00" },
@@ -56,7 +57,8 @@
 
     "windows": [
         { "id": "score",   "title": "UFT score",    "qml": "windows/Score.qml",   "area": "right", "visible": true },
-        { "id": "station", "title": "Station info", "qml": "windows/Station.qml", "area": "right", "visible": true }
+        { "id": "station", "title": "Station info", "qml": "windows/Station.qml", "area": "right", "visible": true },
+        { "id": "rate",    "title": "Rate",         "qml": "windows/Rate.qml",    "area": "bottom", "visible": true }
     ],
 
     "cabrillo": {

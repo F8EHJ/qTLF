@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "Translations.h"
 
 #include "AboutDialog.h"
 #include "BandSummaryWidget.h"
@@ -897,6 +898,15 @@ void MainWindow::updateContestClock()
         return;
     }
     const QDateTime now = QDateTime::currentDateTimeUtc();
+    // schedule.start_weekday on a contest of several days: "Day 2/2 · Sunday" (UTC date, counted
+    // from the contest's real day 1, also when the log was created on day 2)
+    QString day;
+    const int span = m_rules.spanDays();
+    if (m_rules.startWeekday && span > 1) {
+        const qint64 idx = m_rules.day0(m_contest.date).daysTo(now.date()) + 1;
+        if (idx >= 1 && idx <= span)
+            day = tr("<b>Day %1/%2 · %3</b> — ").arg(idx).arg(span).arg(Translations::dayName(now.date().dayOfWeek()));
+    }
     auto fmt = [](qint64 secs) {
         const qint64 d = secs / 86400;
         const QString hms = QTime(0, 0).addSecs(int(secs % 86400)).toString("HH:mm:ss");
@@ -907,17 +917,17 @@ void MainWindow::updateContestClock()
         const auto &p = periods[i];
         const QString which = n > 1 ? tr(" (period %1/%2)").arg(i + 1).arg(n) : QString();
         if (now < p.first) {
-            m_clockLabel->setText((i == 0 ? tr("Contest starts in %1") : tr("Next period in %1"))
+            m_clockLabel->setText(day + (i == 0 ? tr("Contest starts in %1") : tr("Next period in %1"))
                                       .arg(fmt(now.secsTo(p.first))) + which);
             return;
         }
         if (now < p.second) {
-            m_clockLabel->setText(tr("<b style='color:#28a745'>Contest running</b>%1 — %2 left")
+            m_clockLabel->setText(day + tr("<b style='color:#28a745'>Contest running</b>%1 — %2 left")
                                       .arg(which, fmt(now.secsTo(p.second))));
             return;
         }
     }
-    m_clockLabel->setText(tr("Contest over"));
+    m_clockLabel->setText(day + tr("Contest over"));
 }
 
 void MainWindow::showHelp()

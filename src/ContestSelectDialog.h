@@ -28,6 +28,7 @@ private:
     void openSelected();
     void deleteSelected();
     void createContest();
+    void updateSchedule();
     const ContestRules *currentRules() const;
 
     Database *m_db;
@@ -38,7 +39,7 @@ private:
     QTableWidget *m_table;
     QComboBox *m_rulesCombo;
     CabrilloFieldsForm *m_fields = nullptr;
-    QLabel *m_rulesInfo, *m_exchLabel;
+    QLabel *m_rulesInfo, *m_exchLabel, *m_schedule;
     QDateEdit *m_date;
     QLineEdit *m_name, *m_call, *m_exch;
 };

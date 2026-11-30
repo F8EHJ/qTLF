@@ -110,7 +110,7 @@ private:
 
 // K1EL WinKeyer (WK2 / WK3) host mode, 1200 baud 8N2. The WinKeyer does the timing; qTLF sends
 // the text, the speed (0x02), the weighting (0x03) and dit/dah ratio (0x17) when not default,
-// buffered speed changes (0x1C) for ^ ~, punctuation and prosigns as merged letters (0x1B), and
+// buffered speed changes (0x1C, cancelled by 0x1E at the end of the message) for ^ ~, punctuation and prosigns as merged letters (0x1B), and
 // only "clear buffer" (0x0A) to stop. QTLF_WINKEYER_LOG=<file> logs every byte (diagnostic).
 // All the serial I/O runs in a worker thread, with the WinKeyer's XOFF flow control.
 class WinKeyer : public Keyer

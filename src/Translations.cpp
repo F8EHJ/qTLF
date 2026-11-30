@@ -59,7 +59,30 @@ static bool loadInto(QTranslator *t, const QString &base, const QString &code, c
     return false;
 }
 
+static QString g_language = "en";
+
+QLocale locale()
+{
+    return QLocale(g_language);
+}
+
+QString dayName(int dayOfWeek, bool shortName, bool capitalise)
+{
+    QString n = locale().dayName(dayOfWeek, shortName ? QLocale::ShortFormat : QLocale::LongFormat);
+    if (capitalise && !n.isEmpty())
+        n[0] = n[0].toUpper();
+    return n;
+}
+
+static QString installImpl(QApplication &app);
+
 QString install(QApplication &app)
+{
+    g_language = installImpl(app);
+    return g_language;
+}
+
+static QString installImpl(QApplication &app)
 {
     QString code = configured();
     if (code.isEmpty())

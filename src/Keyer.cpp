@@ -449,10 +449,10 @@ QByteArray WinKeyer::encode(const QString &text, int wpm)
         if (plain.contains(c))
             out += char(c.toLatin1());
     }
-    if (speedChanged) {                          // back to the normal speed (buffered, like the rest)
-        out += wkByte(0x1C);
-        out += wkByte(qBound(5, wpm, 99));
-    }
+    // back to the normal speed: "cancel buffered speed change" (buffered, played after the text).
+    // A 0x1C would stay in force and hide every later speed change (0x02: PgUp / PgDn, mouse).
+    if (speedChanged)
+        out += wkByte(0x1E);
     return out;
 }
 
@@ -460,9 +460,8 @@ void WinKeyer::sendText(const QString &text)
 {
     QByteArray b = encode(text, m_wpm);
     std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_restoreSpeed) {                        // a message stopped during a ^ / ~ part
-        b.prepend(wkByte(qBound(5, m_wpm.load(), 99)));
-        b.prepend(wkByte(0x1C));
+    if (m_restoreSpeed) {                        // a message stopped during a ^ / ~ part: its 0x1E
+        b.prepend(wkByte(0x1E));                 // was cleared with the buffer, cancel the speed now
         m_restoreSpeed = false;
     }
     if (b.contains(char(0x1C)))
@@ -484,7 +483,7 @@ void WinKeyer::stop()
     m_text.clear();
     // only "clear buffer" (0x0A): it stops the sending at once and releases the key. Nothing is
     // sent right after it (the RigExpert TI-5000 kept the key down when other commands followed);
-    // the normal speed is restored at the start of the next message if needed.
+    // the buffered speed of a ^ / ~ message is cancelled (0x1E) at the start of the next message.
     m_urgent += wkByte(0x0A);
     if (m_speedActive)
         m_restoreSpeed = true;

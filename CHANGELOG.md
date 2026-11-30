@@ -1,5 +1,36 @@
 # qTLF — change history
 
+## 0.11.0 — 2026-11-30
+
+### New
+* `schedule.start_weekday` in `contest.json` (optional, `"monday"` … `"sunday"`): the week day of
+  the contest's day 1. The date typed at creation is kept as it is (nothing is moved or proposed):
+  * day 1 = the last `start_weekday` on or before that date, so the periods keep their real dates:
+    a log created on the Sunday is day 2 (Saturday periods in the past, Sunday period valid);
+  * the periods are listed under the date with their week days (*Day 2: Sun 2026-11-29 07:00–10:00 UTC*),
+    with a warning when the date is not day 1 (*your log does not start on the first day*), or in
+    red when it is no day of the contest (every QSO OUT OF PERIOD; remove `start_weekday` to use
+    the date as day 1);
+  * status bar, contests of several days: **Day 2/2 · Sunday** (UTC date) before the contest clock.
+* Overlapping periods in `schedule.periods` are refused when the rules are loaded (message with
+  the two periods); touching periods (08:00 end, 08:00 start) stay allowed. Before, they were
+  accepted silently: a QSO in the common part belonged to the first period, the clock could show
+  the wrong period and `contest.end` could be wrong.
+* Rencontres UFT rules: `"start_weekday": "saturday"`.
+* **Same Rate window in every contest** (`windows/Rate.qml`, reference copy in GENERIC): cumulative
+  valid QSOs in 15-minute steps over the contest periods, curves per band / Current / All, time since
+  the previous QSO. It computes everything itself (no data from `scoring.js`); added to SKM and
+  RENCONTRES-UFT, replaces the old GENERIC window; the CQWW-CW script no longer computes rate data.
+* New contest folder **CQWW-CW** (CQ WW DX Contest CW), with `"start_weekday": "saturday"`; its
+  Score window no longer logs "Unable to assign [undefined] to bool" when cty.dat is missing.
+* Week day names in the interface language (fr, it, de, es).
+
+### Fixed
+* WinKeyer: after a message with `^` / `~` (e.g. F3 `@ ^^5NN~~#`) the speed no longer changed with
+  PgUp / PgDn or the mouse. The message ended with a buffered speed `0x1C`, which stays in force and
+  hides the speed command `0x02`; it now ends with "cancel buffered speed change" `0x1E`. After a
+  stop (ESC / F12, still `0x0A` alone), the `0x1E` is sent at the start of the next message.
+
 ## 0.10.0 — 2026-11-07
 
 ### New

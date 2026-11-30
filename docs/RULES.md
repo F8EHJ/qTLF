@@ -66,6 +66,7 @@ back to the contest list.
 ```json
 "schedule": {
     "default_date": { "month": 11, "day": 7 },
+    "start_weekday": "saturday",
     "periods": [
         { "day": 0, "start_utc": "05:00", "end_utc": "08:00" },
         { "day": 0, "start_utc": "15:00", "end_utc": "18:00" },
@@ -75,6 +76,20 @@ back to the contest list.
 ```
 
 * `default_date` (optional): pre-fills the date when a contest is created (next occurrence).
+* `start_weekday` (optional): the week day of the contest's day 1 — `"monday"` … `"sunday"`
+  (English, the first three letters are enough). For contests held on a fixed week day, especially
+  over several days. The date the operator types is kept as it is (nothing is moved or proposed):
+  * the periods always keep their real dates: day 0 = the last `start_weekday` on or before the
+    date typed. A log created on the Sunday of a Saturday–Sunday contest is **day 2**: the Saturday
+    periods are in the past, the Sunday period is valid;
+  * at creation the periods are listed with their real days (*Day 2: Sun 2026-11-29 07:00–10:00 UTC*)
+    and a warning says *Sunday 2026-11-29 is day 2 of this contest (it started on Saturday
+    2026-11-28): your log does not start on the first day*;
+  * a date that is no day of the contest (a Monday) is reported in red: every QSO will be
+    **OUT OF PERIOD** — choose a day of the contest, or remove `start_weekday`;
+  * status bar, contests of several days: **Day 2/2 · Sunday** (UTC date of the PC), counted from
+    the real day 1; outside the contest days: *Contest over* / *starts in…*, QSOs OUT OF PERIOD.
+  Without it day 0 is the date typed.
 * `periods`: one or more operating windows. `day` = days after the contest date (0 = the date
   itself). `start_utc` / `end_utc` are `"HH:mm"` UTC. If `end_utc` ≤ `start_utc` the period ends
   the next day (`"12:00"` → `"12:00"` = 24 h).
@@ -82,6 +97,9 @@ back to the contest list.
   (36 h, contest date = the Saturday): `{ "day": 0, "start_utc": "06:00", "end_day": 1, "end_utc": "18:00" }`.
   48 h from Saturday 06:00: `"end_day": 2, "end_utc": "06:00"`.
 * There is no `duration` key any more: a 3-hour contest is `"06:00"` → `"09:00"`.
+* Periods must not **overlap** (they may touch: `05:00–08:00` then `08:00–10:00`). Overlapping
+  periods are refused when the rules are loaded, with both periods in the message — merge them into
+  one period, or fix `day` / `end_day` / the times.
 * Uses: status-bar clock (*Contest running (period 1/3) — 02:14:52 left* / *starts in…* /
   *Contest over*), the **OUT OF PERIOD** check (§5), `contest.start`, `contest.end`,
   `contest.periods` for the script. Without `periods` there is no time check.
@@ -352,6 +370,15 @@ Windows menu. The QML receives one object, **`contest`**:
 
 Use `import QtQuick` / `QtQuick.Layouts` and `SystemPalette` (light/dark theme). Docks can be
 narrow (min. 220 px): keep layouts flexible.
+
+**Standard Rate window** — every shipped contest has the same `windows/Rate.qml` (reference copy:
+`rules/GENERIC/windows/Rate.qml`). It needs nothing from `scoring.js`: it computes everything from
+`contest.qsos` and the periods (`contest.info.start` / `end`). Copy the file unchanged into a new
+contest and add `{ "id": "rate", "title": "Rate", "qml": "windows/Rate.qml", "area": "bottom", "visible": true }`.
+It shows the cumulative number of valid QSOs (no generic error) in 15-minute steps from the start to
+the end of the contest (UTC hour labels, midnight line), one curve per band + *Current* (band of the
+entry line) + *All*, each switched on / off by its button, and the time between the last two logged
+QSOs. Without periods the axis starts at the hour of the first QSO (24 h at least).
 
 ---
 

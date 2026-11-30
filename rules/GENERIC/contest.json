@@ -33,7 +33,7 @@
     "scoring": "scoring.js",
 
     "windows": [
-        { "id": "rate", "title": "Rate", "qml": "windows/Rate.qml", "area": "right" }
+        { "id": "rate", "title": "Rate", "qml": "windows/Rate.qml", "area": "bottom", "visible": true }
     ],
 
     "cabrillo": {
