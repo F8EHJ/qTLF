@@ -5,7 +5,7 @@
   "url": "https://concours.r-e-f.org/reglements/index.php",
 
   "schedule": {
-  
+    "start_weekday": "saturday",
     "periods": [
       { "day": 0, "start_utc": "06:00", "end_day": 1, "end_utc": "18:00" }
     ]
@@ -41,7 +41,8 @@
   "dupe": "band",
 
   "call_exchange": {
-    "file": "https://github.com/F8EHJ/qTLF/blob/dc0ab9b632246277280259348fe6bfe1a5ac5832/rules/REF-CW_FR/annuaire-REF.csv",
+    "file": "annuaire-REF.csv",
+    "url": "https://raw.githubusercontent.com/F8EHJ/qTLF/refs/heads/main/rules/REF-CW_FR/annuaire-REF.csv",
     "fields": ["indicatif", "departement", "prenom"],
     "exchange_field": "departement"
   },
