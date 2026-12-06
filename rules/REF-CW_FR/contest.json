@@ -41,7 +41,7 @@
   "dupe": "band",
 
   "call_exchange": {
-    "file": "annuaire-REF.csv",
+    "file": "https://github.com/F8EHJ/qTLF/blob/dc0ab9b632246277280259348fe6bfe1a5ac5832/rules/REF-CW_FR/annuaire-REF.csv",
     "fields": ["indicatif", "departement", "prenom"],
     "exchange_field": "departement"
   },
