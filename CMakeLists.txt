@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(qTLF VERSION 0.11.0 DESCRIPTION "User-customizable contest logging software" LANGUAGES CXX)
+project(qTLF VERSION 0.13.4 DESCRIPTION "User-customizable contest logging software" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,10 +26,12 @@ set(SOURCES
     src/Cabrillo.cpp            src/Cabrillo.h
     src/MainWindow.cpp          src/MainWindow.h
     src/MainWindowCw.cpp
+    src/MainWindowLan.cpp
     src/CwConfig.cpp            src/CwConfig.h
     src/Keyer.cpp               src/Keyer.h
     src/Morse.cpp               src/Morse.h
     src/SerialPort.cpp          src/SerialPort.h
+    src/UpdateCheck.cpp         src/UpdateCheck.h
     src/CwPanel.cpp             src/CwPanel.h
     src/AboutDialog.cpp         src/AboutDialog.h
     src/RemoteFiles.cpp         src/RemoteFiles.h
@@ -41,6 +43,10 @@ set(SOURCES
     src/Translations.cpp        src/Translations.h
     src/TrxConfig.cpp           src/TrxConfig.h
     src/Trx.cpp                 src/Trx.h
+    src/Lan.cpp                 src/Lan.h
+    src/NetworkPanel.cpp        src/NetworkPanel.h
+    src/RemoteSync.cpp          src/RemoteSync.h
+    src/TableStyle.cpp          src/TableStyle.h
     resources/qtlf.qrc
 )
 
@@ -90,11 +96,7 @@ if(QTLF_WITH_HAMLIB)
     target_link_libraries(qtlf PRIVATE ${CMAKE_DL_LIBS})     # dlopen (Linux / macOS)
 endif()
 
-target_compile_definitions(qtlf PRIVATE
-    QTLF_VERSION="${PROJECT_VERSION}"
-    # During development the rules are read straight from the source tree,
-    # so editing rules/<CONTEST>/ needs no rebuild (Ctrl+R reloads them live).
-    QTLF_DEV_RULES_DIR="${CMAKE_SOURCE_DIR}/rules")
+target_compile_definitions(qtlf PRIVATE QTLF_VERSION="${PROJECT_VERSION}")
 
 if(WIN32)
     set_target_properties(qtlf PROPERTIES WIN32_EXECUTABLE ON)
@@ -108,10 +110,12 @@ endif()
 
 
 # ---- Windows: target "deploy_qtlf" -> <build>/qtlf-deploy = qtlf.exe + Qt DLLs + QML modules
-#      + rules/ + the Hamlib DLLs (from QTLF_HAMLIB_BIN, e.g. C:/hamlib-w64-4.5.5/bin).
+#      + the Hamlib DLLs (from QTLF_HAMLIB_BIN, e.g. C:/hamlib-w64-4.5.5/bin).
 #      That folder runs on its own and can be zipped / copied to any Windows PC.
 if(WIN32)
     set(QTLF_HAMLIB_BIN "" CACHE PATH "bin folder of hamlib-w64 (libhamlib-4.dll…) copied by deploy_qtlf")
+    # remote server (MariaDB / MySQL): libmariadb.dll needed by Qt's sqldrivers/qsqlmysql.dll
+    set(QTLF_MARIADB_DLL "" CACHE FILEPATH "libmariadb.dll (MariaDB Connector/C) copied by deploy_qtlf")
     set(_qt_bin "")
     if(TARGET Qt6::qmake)
         get_target_property(_qmake Qt6::qmake IMPORTED_LOCATION)
@@ -132,15 +136,23 @@ if(WIN32)
                 message(WARNING "QTLF_HAMLIB_BIN=${QTLF_HAMLIB_BIN}: no DLL found there")
             endif()
         endif()
+        set(_mariadb_copy "")
+        if(QTLF_MARIADB_DLL)
+            if(EXISTS "${QTLF_MARIADB_DLL}")
+                set(_mariadb_copy COMMAND ${CMAKE_COMMAND} -E copy "${QTLF_MARIADB_DLL}" "${_dd}/")
+            else()
+                message(WARNING "QTLF_MARIADB_DLL=${QTLF_MARIADB_DLL}: file not found")
+            endif()
+        endif()
         add_custom_target(deploy_qtlf
             COMMAND ${CMAKE_COMMAND} -E remove_directory "${_dd}"
             COMMAND ${CMAKE_COMMAND} -E make_directory "${_dd}"
             COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:qtlf>" "${_dd}/"
             COMMAND "${WINDEPLOYQT_EXECUTABLE}"
                     "$<$<CONFIG:Debug>:--debug>$<$<NOT:$<CONFIG:Debug>>:--release>"
-                    --qmldir "${CMAKE_CURRENT_SOURCE_DIR}/rules" "${_dd}/qtlf.exe"
-            COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/rules" "${_dd}/rules"
+                    --qmldir "${CMAKE_CURRENT_SOURCE_DIR}/resources/qml-imports" "${_dd}/qtlf.exe"
             ${_hamlib_copy}
+            ${_mariadb_copy}
             DEPENDS qtlf
             COMMENT "Deploying qTLF to ${_dd}"
             VERBATIM)
@@ -148,10 +160,7 @@ if(WIN32)
 endif()
 
 install(TARGETS qtlf RUNTIME DESTINATION bin BUNDLE DESTINATION .)
-# rules/ -> share/qtlf/rules: shipped contests are replaced as a whole when they changed (old copy
-# kept in share/qtlf/rules-backup/), your own contest folders are never touched
-install(CODE "set(QTLF_RULES_SRC \"${CMAKE_CURRENT_SOURCE_DIR}/rules\")")
-install(SCRIPT cmake/InstallRules.cmake)
+# The contest folders (rules) are not part of qTLF: they are installed separately (see README).
 if(UNIX AND NOT APPLE)
     # desktop menu entry + icon theme (hicolor)
     # menu entry with the absolute path of the installed program (works even if bin/ is not in PATH)

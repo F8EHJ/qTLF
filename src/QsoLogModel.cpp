@@ -9,6 +9,7 @@
 #include <QFont>
 #include <QIcon>
 #include <QStyle>
+#include <QUuid>
 
 QsoLogModel::QsoLogModel(Database *db, const ContestRules *rules, QObject *parent)
     : QAbstractTableModel(parent), m_db(db), m_rules(rules)
@@ -20,6 +21,8 @@ void QsoLogModel::load(int contestId)
     beginResetModel();
     m_contestId = contestId;
     m_qsos = m_db->qsos(contestId);
+    m_tombstones = m_db->tombstones(contestId);
+    m_reservedSerial = 0;
     m_status.clear();
     endResetModel();
 }
@@ -66,6 +69,7 @@ QVariant QsoLogModel::data(const QModelIndex &index, int role) const
         case ColExchR: return q.exchRcvd;
         case ColStatus: return status;
         case ColComment: return q.comment;
+        case ColStation: return q.node;
         default: return {};
         }
     }
@@ -134,6 +138,7 @@ QVariant QsoLogModel::headerData(int section, Qt::Orientation o, int role) const
     case ColStatus: return tr("Status");
     case ColTag: return tr("Tag");
     case ColComment: return tr("Comment");
+    case ColStation: return tr("Station");
     case ColDelete: return QString();
     }
     return {};
@@ -145,7 +150,7 @@ Qt::ItemFlags QsoLogModel::flags(const QModelIndex &index) const
         return Qt::NoItemFlags;
     Qt::ItemFlags f = Qt::ItemIsEnabled | Qt::ItemIsSelectable;
     switch (index.column()) {
-    case ColNr: case ColStatus: case ColDelete:
+    case ColNr: case ColStatus: case ColDelete: case ColStation:
         return f;
     case ColTag:
         return f | Qt::ItemIsUserCheckable;
@@ -217,8 +222,10 @@ bool QsoLogModel::setData(const QModelIndex &index, const QVariant &value, int r
     return commit(index.row(), q);
 }
 
-bool QsoLogModel::commit(int row, const Qso &updated)
+bool QsoLogModel::commit(int row, const Qso &edited)
 {
+    Qso updated = edited;
+    updated.updated = qMax(nowMs(), m_qsos.at(row).updated + 1);
     if (!m_db->updateQso(updated)) {
         m_error = m_db->lastError();
         return false;
@@ -226,12 +233,134 @@ bool QsoLogModel::commit(int row, const Qso &updated)
     m_qsos[row] = updated;
     emit dataChanged(index(row, 0), index(row, ColCount - 1));
     emit logChanged();
+    emit localChange(updated);
     return true;
+}
+
+qint64 QsoLogModel::nowMs()
+{
+    return QDateTime::currentMSecsSinceEpoch();
+}
+
+int QsoLogModel::rowOfUuid(const QString &uuid) const
+{
+    for (int i = 0; i < m_qsos.size(); ++i)
+        if (m_qsos.at(i).uuid == uuid)
+            return i;
+    return -1;
+}
+
+void QsoLogModel::insertSorted(const Qso &q)
+{
+    int row = m_qsos.size();
+    while (row > 0 && m_qsos.at(row - 1).utc > q.utc)
+        --row;
+    beginInsertRows(QModelIndex(), row, row);
+    m_qsos.insert(row, q);
+    endInsertRows();
+}
+
+bool QsoLogModel::applyRemote(Qso q, bool notify)
+{
+    if (q.uuid.isEmpty() || !q.utc.isValid() || q.call.isEmpty())
+        return false;
+    if (m_tombstones.contains(q.uuid)) {
+        if (m_tombstones.value(q.uuid) >= q.updated)
+            return false;                   // deleted here after this version
+        m_tombstones.remove(q.uuid);        // re-created / edited after the deletion
+        m_db->removeTombstone(q.uuid);
+    }
+    q.contestId = m_contestId;
+    const int row = rowOfUuid(q.uuid);
+    if (row >= 0) {
+        const Qso &old = m_qsos.at(row);
+        // the newest change wins (same time: the larger station name, the same choice everywhere)
+        if (q.updated < old.updated || (q.updated == old.updated && q.node <= old.node))
+            return false;
+        q.id = old.id;
+        if (!m_db->updateQso(q)) {
+            m_error = m_db->lastError();
+            return false;
+        }
+        if (q.utc == old.utc) {
+            m_qsos[row] = q;
+            emit dataChanged(index(row, 0), index(row, ColCount - 1));
+        } else {                            // time edited: keep the time order
+            beginRemoveRows(QModelIndex(), row, row);
+            m_qsos.remove(row);
+            endRemoveRows();
+            insertSorted(q);
+        }
+    } else {
+        const int id = m_db->insertQso(q);
+        if (id <= 0) {
+            m_error = m_db->lastError();
+            return false;
+        }
+        q.id = id;
+        insertSorted(q);
+    }
+    if (notify)
+        emit logChanged();
+    return true;
+}
+
+bool QsoLogModel::applyRemoteDelete(const QString &uuid, qint64 updated, bool notify)
+{
+    if (uuid.isEmpty())
+        return false;
+    const int row = rowOfUuid(uuid);
+    if (row >= 0 && m_qsos.at(row).updated > updated)
+        return false;                       // edited here after that deletion: kept
+    if (m_tombstones.value(uuid, -1) >= updated)
+        return false;
+    m_tombstones.insert(uuid, updated);
+    if (row < 0) {                          // not known here: remember it is deleted
+        m_db->addTombstone(uuid, m_contestId, updated);
+        return false;
+    }
+    if (!m_db->deleteQso(m_qsos.at(row).id, updated)) {
+        m_error = m_db->lastError();
+        return false;
+    }
+    beginRemoveRows(QModelIndex(), row, row);
+    m_status.remove(m_qsos.at(row).id);
+    m_qsos.remove(row);
+    endRemoveRows();
+    if (notify)
+        emit logChanged();
+    return true;
+}
+
+QString QsoLogModel::digest() const
+{
+    // XOR of a 64-bit FNV-1a hash of "uuid:updated" for each QSO: same log = same digest,
+    // whatever the order of the QSOs
+    quint64 x = 0;
+    for (const Qso &q : m_qsos) {
+        quint64 h = 1469598103934665603ULL;
+        const QByteArray b = (q.uuid + ':' + QString::number(q.updated)).toLatin1();
+        for (char c : b) {
+            h ^= quint8(c);
+            h *= 1099511628211ULL;
+        }
+        x ^= h;
+    }
+    return QString::number(m_qsos.size()) + '-' + QString::number(x, 16);
+}
+
+void QsoLogModel::noteSerialUsed(int n)
+{
+    m_reservedSerial = qMax(m_reservedSerial, n);
 }
 
 bool QsoLogModel::addQso(Qso q)
 {
     q.contestId = m_contestId;
+    if (q.uuid.isEmpty())
+        q.uuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    q.node = m_node;
+    q.updated = nowMs();
     const int id = m_db->insertQso(q);
     if (id <= 0) {
         m_error = m_db->lastError();
@@ -240,13 +369,9 @@ bool QsoLogModel::addQso(Qso q)
     q.id = id;
     m_lastAddedId = id;
     // keep chronological order (QSOs are normally appended at the end)
-    int row = m_qsos.size();
-    while (row > 0 && m_qsos.at(row - 1).utc > q.utc)
-        --row;
-    beginInsertRows(QModelIndex(), row, row);
-    m_qsos.insert(row, q);
-    endInsertRows();
+    insertSorted(q);
     emit logChanged();
+    emit localChange(q);
     return true;
 }
 
@@ -254,15 +379,19 @@ bool QsoLogModel::removeQsoAt(int row)
 {
     if (row < 0 || row >= m_qsos.size())
         return false;
-    if (!m_db->deleteQso(m_qsos.at(row).id)) {
+    const QString uuid = m_qsos.at(row).uuid;
+    const qint64 updated = qMax(nowMs(), m_qsos.at(row).updated + 1);
+    if (!m_db->deleteQso(m_qsos.at(row).id, updated)) {
         m_error = m_db->lastError();
         return false;
     }
+    m_tombstones.insert(uuid, updated);
     beginRemoveRows(QModelIndex(), row, row);
     m_status.remove(m_qsos.at(row).id);
     m_qsos.remove(row);
     endRemoveRows();
     emit logChanged();
+    emit localDelete(uuid, updated);
     return true;
 }
 
@@ -292,5 +421,5 @@ int QsoLogModel::nextSerial() const
         if (ok && n > maxSerial)
             maxSerial = n;
     }
-    return maxSerial + 1;
+    return qMax(maxSerial, m_reservedSerial) + 1;     // + numbers sent by other stations (LAN)
 }

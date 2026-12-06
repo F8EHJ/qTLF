@@ -1,6 +1,8 @@
 #include "ContestSelectDialog.h"
+#include "TableStyle.h"
 
 #include "Translations.h"
+#include "CwConfig.h"
 
 #include "CabrilloFieldsForm.h"
 #include "Database.h"
@@ -8,6 +10,7 @@
 #include <QComboBox>
 #include <QDateEdit>
 #include <QSet>
+#include <QCheckBox>
 #include <QTextDocument>
 
 #include <cmath>
@@ -19,6 +22,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QFileDialog>
 #include <QSettings>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -40,6 +44,7 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     auto *openPage = new QWidget;
     auto *ol = new QVBoxLayout(openPage);
     m_table = new QTableWidget(0, 6, openPage);
+    TableStyle::apply(m_table);
     m_table->setHorizontalHeaderLabels({tr("Contest"), tr("Rules"), tr("Date"), tr("Call"), tr("Category"), tr("QSOs")});
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -101,8 +106,23 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     form->addRow(tr("My callsign"), m_call);
     form->addRow(m_exchLabel, m_exch);
     m_fields = new CabrilloFieldsForm(form, newPage);  // Cabrillo fields of the contest (cabrillo.fields)
+    // cw_messages of the contest: replace F1… (and the INI) only if the operator asks for it
+    m_importCw = new QCheckBox(newPage);
+    m_importCw->setToolTip(tr("Your messages (Configuration › CW messages) are replaced by those of the contest. "
+                              "They can be imported again later from Configuration › CW messages."));
     nl->addLayout(form);
+    nl->addWidget(m_importCw);
     nl->addStretch();
+    if (m_rules.isEmpty()) {
+        // the contest folders are not part of qTLF: tell where to put them
+        auto *none = new QLabel(tr("No contest found in the rules folder:\n%1\n\n"
+                                   "The contest folders (rules) are installed separately from qTLF: copy them "
+                                   "into this folder, or choose their folder with the button Rules folder… below.").arg(rulesRoot), newPage);
+        none->setStyleSheet("color: #dc3545;");
+        none->setWordWrap(true);
+        none->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        nl->addWidget(none);
+    }
     if (!errors.isEmpty()) {
         auto *err = new QLabel(tr("Some rules could not be loaded:\n%1").arg(errors.join('\n')), newPage);
         err->setStyleSheet("color: #dc3545;");
@@ -112,9 +132,22 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     auto *nb = new QHBoxLayout;
     auto *rulesDir = new QLabel(tr("Rules folder: %1").arg(rulesRoot), newPage);
     rulesDir->setEnabled(false);
+    // the contest folders are not part of qTLF: their folder can be chosen here (no contest needed)
+    auto *pickRules = new QPushButton(tr("Rules folder…"), newPage);
+    pickRules->setAutoDefault(false);
+    pickRules->setToolTip(tr("Choose the folder that contains the contest folders (same as Configuration › "
+                             "Paths › Rules folder)"));
+    connect(pickRules, &QPushButton::clicked, this, [this, rulesRoot] {
+        const QString d = QFileDialog::getExistingDirectory(this, tr("Rules folder"), rulesRoot);
+        if (d.isEmpty())
+            return;
+        QSettings().setValue("paths/rules", d);
+        done(RulesFolderChanged);               // main.cpp shows the dialog again with this folder
+    });
     auto *create = new QPushButton(tr("Create && open"), newPage);
     connect(create, &QPushButton::clicked, this, &ContestSelectDialog::createContest);
     nb->addWidget(rulesDir);
+    nb->addWidget(pickRules);
     nb->addStretch();
     nb->addWidget(create);
     nl->addLayout(nb);
@@ -185,6 +218,18 @@ void ContestSelectDialog::onRulesChanged()
     updateSchedule();
     const bool fixed = r->exchSentType == "fixed";
     m_exchLabel->setText(fixed ? r->exchSentLabel : tr("Exchange sent"));
+    m_importCw->setVisible(!r->cwMessages.isEmpty());
+    m_importCw->setChecked(false);
+    if (!r->cwMessages.isEmpty()) {
+        QStringList keys;
+        for (auto it = r->cwMessages.cbegin(); it != r->cwMessages.cend(); ++it)
+            keys << CwConfig::messageName(it.key());
+        m_importCw->setText(tr("Import the %n CW message(s) of this contest — they replace yours", nullptr,
+                               int(r->cwMessages.size())));
+        m_importCw->setToolTip(tr("%1\n\nYour messages (Configuration › CW messages) are replaced by those of the "
+                                  "contest. They can be imported again later from Configuration › CW messages.")
+                                   .arg(keys.join(", ")));
+    }
     m_exch->setEnabled(fixed);
     m_exch->setPlaceholderText(fixed ? r->exchSentPrompt
                                      : tr("serial number starting at %1").arg(r->formatSerial(r->serialStart)));
@@ -311,6 +356,11 @@ void ContestSelectDialog::createContest()
         return;
     }
     QSettings().setValue("station/call", c.myCall);
+    if (!r->cwMessages.isEmpty() && m_importCw->isChecked()) {
+        CwConfig cw = CwConfig::load();
+        cw.importMessages(r->cwMessages);
+        cw.save();                                     // qTLF.ini: the new window starts with them
+    }
     m_selected = id;
     accept();
 }

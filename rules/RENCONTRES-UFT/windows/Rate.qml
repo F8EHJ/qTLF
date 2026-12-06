@@ -42,8 +42,8 @@ Rectangle {
     readonly property var spareColors: ["#8e44ad", "#c0392b", "#e67e22", "#27ae60", "#2980b9", "#16a085", "#c2185b"]
 
     function label(key) {
-        if (key === "current") return "Current" + (contest.currentBand ? " (" + contest.currentBand + ")" : "");
-        if (key === "all") return "All";
+        if (key === "current") return "Actuelle" + (contest.currentBand ? " (" + contest.currentBand + ")" : "");
+        if (key === "all") return "Toutes";
         return key;
     }
 
@@ -146,7 +146,7 @@ Rectangle {
 
         Text {
             Layout.fillWidth: true
-            text: "Rate — cumulative QSOs (15 min steps)"
+            text: "Taux — QSOs cumulés (toutes les 15 min)"
             color: pal.windowText
             font.bold: true
             elide: Text.ElideRight
@@ -199,7 +199,7 @@ Rectangle {
         // ---- Time since the previous QSO ----------------------------------------
         RowLayout {
             Layout.fillWidth: true
-            Text { text: "Time since previous QSO"; color: pal.windowText; Layout.fillWidth: true; elide: Text.ElideRight }
+            Text { text: "Temps depuis QSO précédent"; color: pal.windowText; Layout.fillWidth: true; elide: Text.ElideRight }
             Text { text: root.gapText(); color: pal.windowText; font.family: "monospace"; font.bold: true }
         }
 
@@ -287,7 +287,7 @@ Rectangle {
                 var perHour = 60 / root.slotMin;
                 var bw = cw / n;
                 var hours = n / perHour;
-                var every = hours <= 6 ? 1 : hours <= 12 ? 2 : hours <= 24 ? 3 : 6;
+                var every = 1;
                 var h0 = isNaN(root.startMs) ? 0 : new Date(root.startMs).getUTCHours();
                 ctx.textAlign = "center";
                 for (var t = 0; t <= n; t += perHour) {

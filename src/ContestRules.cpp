@@ -234,6 +234,30 @@ bool ContestRules::load(const QString &d, QString *error)
     if (!ctyUrl.isEmpty() && !ctyFile.isEmpty()) remoteFiles.insert(ctyFile, ctyUrl);
     remoteUpdate = raw["remote_update"].toString("on_open");
 
+    // ---- CW messages (optional): { "F1": "CQ % TEST", …, "F12": "…", "CQ_TU": "…", "SP_TU": "…",
+    //      "$": "GM" (greeting = text of the macro $) }
+    cwMessages.clear();
+    if (raw.contains("cw_messages")) {
+        if (!raw["cw_messages"].isObject())
+            return fail("cw_messages: an object { \"F1\": \"CQ % TEST\", … \"CQ_TU\": …, \"SP_TU\": …, \"$\": \"GM\" }");
+        const QJsonObject m = raw["cw_messages"].toObject();
+        for (auto it = m.begin(); it != m.end(); ++it) {
+            const QString k = it.key().trimmed().toUpper();
+            int idx = -1;
+            if (k.startsWith('F') && k.mid(1).toInt() >= 1 && k.mid(1).toInt() <= 12 && QString::number(k.mid(1).toInt()) == k.mid(1))
+                idx = k.mid(1).toInt() - 1;
+            else if (k == "CQ_TU" || k == "CQ_TU_MSG")
+                idx = 12;
+            else if (k == "SP_TU" || k == "S&P_TU" || k == "SP_TU_MSG" || k == "S&P_TU_MSG")
+                idx = 13;
+            else if (k == "$" || k == "GREETING")
+                idx = 14;                              // CwConfig::Greeting
+            if (idx < 0 || !it.value().isString())
+                return fail(QString("cw_messages.%1: keys F1 … F12, CQ_TU, SP_TU, $ (greeting); values are texts").arg(it.key()));
+            cwMessages.insert(idx, it.value().toString());
+        }
+    }
+
     // ---- scoring and windows
     scoringScript = raw["scoring"].toString();
     windows.clear();

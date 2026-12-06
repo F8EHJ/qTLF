@@ -39,7 +39,7 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             elide: Text.ElideRight
-            text: root.call !== "" ? root.call : "Type a callsign…"
+            text: root.call !== "" ? root.call : "En attente d'un indicatif…"
             color: pal.windowText; opacity: root.call !== "" ? 1 : 0.5
             font.pixelSize: root.call !== "" ? 24 : 15; font.bold: root.call !== ""; font.family: "monospace"
         }
@@ -52,7 +52,7 @@ Rectangle {
             textFormat: Text.RichText
             color: pal.windowText; font.pixelSize: 16
             text: root.member
-                  ? "<b>" + (root.ci.name || "—") + "</b>  ·  " + root.typeText(root.ci.type)
+                  ? root.typeText(root.ci.type) +"<b> " + (root.ci.name || "—") + "</b>  ·  "  
                     + "  ·  UFT <b>" + root.ci.nr + "</b>"
                   : "<i>Not in the UFT list (non-member: NM?)</i>"
         }

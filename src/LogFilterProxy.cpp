@@ -25,6 +25,7 @@ static QString canonicalKey(const QString &k)
         {"comment", "comment"}, {"note", "comment"},
         {"status", "status"}, {"s", "status"},
         {"is", "is"}, {"nr", "nr"},
+        {"station", "station"}, {"stn", "station"}, {"node", "station"},
     };
     return alias.value(k.toLower());
 }
@@ -166,6 +167,7 @@ bool LogFilterProxy::matches(const Term &t, int row) const
     else if (t.key == "comment") { fields << q.comment; anchored = false; }
     else if (t.key == "status") { fields << status; anchored = false; }
     else if (t.key == "nr") fields << QString::number(row + 1);
+    else if (t.key == "station") fields << q.node;
 
     for (const QString &f : fields)
         if (textMatch(f, t.value, t.wildcard, anchored))

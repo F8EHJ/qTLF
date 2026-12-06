@@ -1,0 +1,88 @@
+{
+  "name": "Championnat de France HF CW - Coupe du REF",
+  "short_name": "REF-CW",
+  "description": "Coupe du REF, partie HF télégraphie (80-10 m). Dernier week-end entier de janvier, samedi 06:00 UTC - dimanche 18:00 UTC. Échange : RST + département (F6REF : 00, DOM/TOM : préfixe, étrangers : n° de série). Points : F même continent 6, F autre continent 15, étranger même continent 1, autre continent 2, /MM 3. Multis par bande : départements, 00, préfixes DOM/TOM, DXCC (hors F, TK, DOM/TOM).",
+  "url": "https://concours.r-e-f.org/reglements/index.php",
+
+  "schedule": {
+  
+    "periods": [
+      { "day": 0, "start_utc": "06:00", "end_day": 1, "end_utc": "18:00" }
+    ]
+  },
+
+  "modes": ["CW"],
+
+  "bands": [
+    { "name": "80m", "low_khz": 3500, "high_khz": 3800, "segment": [3510, 3560], "cabrillo": "3500" },
+    { "name": "40m", "low_khz": 7000, "high_khz": 7200, "segment": [7000, 7040], "cabrillo": "7000" },
+    { "name": "20m", "low_khz": 14000, "high_khz": 14350, "segment": [14000, 14060], "cabrillo": "14000" },
+    { "name": "15m", "low_khz": 21000, "high_khz": 21450, "segment": [21000, 21080], "cabrillo": "21000" },
+    { "name": "10m", "low_khz": 28000, "high_khz": 29700, "segment": [28000, 28070], "cabrillo": "28000" }
+  ],
+
+  "exchange": {
+    "rst": { "sent": "599", "received": "599" },
+    "sent": {
+      "label": "Dép. envoyé",
+      "type": "fixed",
+      "prompt": "Votre département (01-95, 2A, 2B ; F6REF : 00 ; DOM/TOM : préfixe FG, FM, FY, FR...)"
+    },
+    "received": {
+      "label": "Dép. reçu",
+      "type": "text",
+      "required": true,
+      "pattern": "0[0-9]|1[0-9]|2[1-9]|2A|2B|[3-8][0-9]|9[0-5]|FG|FM|FY|FR|FH|FJ|FS|FP|FO|FK|FW|FT|FZ|[0-9]{3,4}",
+      "prefill": "call_exchange",
+      "completion": false
+    }
+  },
+
+  "dupe": "band",
+
+  "call_exchange": {
+    "file": "annuaire-REF.csv",
+    "fields": ["indicatif", "departement", "prenom"],
+    "exchange_field": "departement"
+  },
+
+  "country_file": {
+    "file": "cty.dat",
+    "url": "https://www.country-files.com/cty/cty.dat"
+  },
+
+  "remote_update": "on_open",
+
+  "cw_messages": {
+    "F1": "CQ REF % REF",
+    "F2": "@ 5NN #",
+    "F3": "TU %",
+    "F4": "%",
+    "CQ_TU": "TU % REF",
+    "SP_TU": "TU 5NN #",
+    "$": "BJR"
+  },
+
+  "scoring": "scoring.js",
+
+  "windows": [
+    { "id": "score", "title": "Score", "qml": "windows/Score.qml", "area": "right", "visible": true },
+    { "id": "station", "title": "Station", "qml": "windows/Station.qml", "area": "right", "visible": true },
+    { "id": "map", "title": "Carte", "qml": "windows/Map.qml", "area": "left", "visible": true },
+    { "id": "rate", "title": "Rate", "qml": "windows/Rate.qml", "area": "bottom", "visible": true }
+  ],
+
+  "cabrillo": {
+    "contest": "REF-CW",
+    "fields": [
+      { "tag": "CATEGORY-OPERATOR", "label": "Opérateur", "values": ["SINGLE-OP", "MULTI-OP", "CHECKLOG"] },
+      { "tag": "CATEGORY-TRANSMITTER", "label": "Émetteurs", "values": ["ONE", "UNLIMITED"] },
+      { "tag": "CATEGORY-POWER", "label": "Puissance (A=QRP, B=LOW, C=HIGH)", "values": ["QRP", "LOW", "HIGH"], "default": "HIGH" },
+      { "tag": "CATEGORY-BAND", "label": "Bande (mono-bande en marge)", "values": ["ALL", "80M", "40M", "20M", "15M", "10M"], "default": "ALL" },
+      { "tag": "CATEGORY-OVERLAY", "label": "Overlay (YOUTH si 25 ans ou moins, sinon vide)" },
+      { "tag": "CLUB", "label": "Club" }
+    ],
+    "header": { "CATEGORY-MODE": "CW" },
+    "qso_template": "{freq:>5} {mode:2} {date} {time} {mycall:13} {rst_s:3} {exch_s:6} {call:13} {rst_r:3} {exch_r:6}"
+  }
+}

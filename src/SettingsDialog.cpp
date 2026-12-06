@@ -6,6 +6,10 @@
 #include "Translations.h"
 #include "Keyer.h"
 #include "SerialPort.h"
+#include "UpdateCheck.h"
+#include "Lan.h"
+#include "RemoteSync.h"
+#include <QGroupBox>
 #include "Trx.h"
 #ifdef QTLF_HAVE_HAMLIB
 #include "HamlibTrx.h"
@@ -197,13 +201,31 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
     auto *msgPage = new QWidget;
     auto *mv = new QVBoxLayout(msgPage);
     auto *legend = new QLabel(tr("<b>%</b> my call &nbsp; <b>@</b> his call (? if empty) &nbsp; <b>#</b> exchange sent "
-                                 "&nbsp; <b>[</b> RST sent<br>"
-                                 "<b>*</b> AR &nbsp; <b>=</b> BT &nbsp; <b>&lt;</b> SK &nbsp; <b>(</b> KN &nbsp; "
-                                 "<b>!</b> SN &nbsp; <b>&amp;</b> AS &nbsp; <b>&gt;</b> BK &nbsp; "
-                                 "<b>+</b> / <b>-</b> speed ±2 WPM"),
+                                 "&nbsp; <b>[</b> RST sent &nbsp; <b>$</b> greeting (field below)<br>"
+                                 "<b>+</b> / <b>-</b> speed ±2 WPM &nbsp; <b>*</b> AR &nbsp; <b>=</b> BT &nbsp; <b>&lt;</b> SK &nbsp; <b>(</b> KN &nbsp; "
+                                 "<b>!</b> SN &nbsp; <b>&amp;</b> AS &nbsp; <b>&gt;</b> BK &nbsp; (TLF standard, every keyer)"),
                               msgPage);
     legend->setWordWrap(true);
     mv->addWidget(legend);
+    {
+        // greeting: the text sent in place of $ (GM, GE, BJR…)
+        auto *row = new QHBoxLayout;
+        auto *name = new QLabel(tr("<b>$</b> Greeting"), msgPage);
+        m_greeting = new QLineEdit(cw.greeting, msgPage);
+        m_greeting->setPlaceholderText(tr("GM, GE…"));
+        m_greeting->setToolTip(tr("Sent in place of $ in the CW messages (e.g. \"$ DE %\" → GM DE F8EHJ)"));
+        m_greeting->setMaxLength(20);
+        QFont f = m_greeting->font();
+        f.setFamily("monospace");
+        m_greeting->setFont(f);
+        m_greeting->setFixedWidth(m_greeting->fontMetrics().horizontalAdvance("MMMMMMMMMM") + 16);
+        auto *hl = new QLabel(tr("sent in place of $ in the messages"), msgPage);
+        hl->setEnabled(false);
+        row->addWidget(name);
+        row->addWidget(m_greeting);
+        row->addWidget(hl, 1);
+        mv->addLayout(row);
+    }
     auto *scroll = new QScrollArea(msgPage);
     scroll->setWidgetResizable(true);
     auto *grid = new QWidget;
@@ -226,10 +248,171 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
     gl->setColumnStretch(1, 1);
     scroll->setWidget(grid);
     mv->addWidget(scroll, 1);
+    // messages of the contest (contest.json "cw_messages"): contest.json is read again at the click
+    // (it may have changed since the contest was opened), copied into the fields, saved with OK
+    auto *importRow = new QHBoxLayout;
+    auto *importBtn = new QPushButton(tr("Import the messages of the contest…"), msgPage);
+    importBtn->setEnabled(rules != nullptr);
+    importBtn->setToolTip(tr("Reads \"cw_messages\" in the contest.json of this contest and replaces the "
+                             "messages it defines. Saved with OK."));
+    if (rules) {
+        const QString dir = rules->dir;
+        connect(importBtn, &QPushButton::clicked, this, [this, dir] {
+            ContestRules fresh;
+            QString err;
+            if (!fresh.load(dir, &err)) {
+                QMessageBox::warning(this, tr("CW messages"), tr("Cannot read the rules:\n%1").arg(err));
+                return;
+            }
+            if (fresh.cwMessages.isEmpty()) {
+                QMessageBox::information(this, tr("CW messages"),
+                                         tr("The rules of %1 define no CW messages (\"cw_messages\" in contest.json).")
+                                             .arg(fresh.name));
+                return;
+            }
+            QStringList keys;
+            for (auto it = fresh.cwMessages.cbegin(); it != fresh.cwMessages.cend(); ++it)
+                keys << CwConfig::messageName(it.key());
+            if (QMessageBox::question(this, tr("CW messages"),
+                                      tr("Replace %1 with the messages of %2?\n(Saved when you click OK.)")
+                                          .arg(keys.join(", "), fresh.name)) != QMessageBox::Yes)
+                return;
+            for (auto it = fresh.cwMessages.cbegin(); it != fresh.cwMessages.cend(); ++it)
+                if (it.key() >= 0 && it.key() < m_messages.size())
+                    m_messages[it.key()]->setText(it.value());
+                else if (it.key() == CwConfig::Greeting)
+                    m_greeting->setText(it.value());
+        });
+    }
+    importRow->addWidget(importBtn);
+    importRow->addStretch();
+    mv->addLayout(importRow);
     tabs->addTab(msgPage, tr("CW messages"));
 
     // ---------------- TRX control
     buildTrxTab(tabs);
+
+    // ---------------- Network between stations (LAN)
+    {
+        const LanConfig lan = LanConfig::load();
+        auto *net = new QWidget;
+        auto *nf = new QFormLayout(net);
+        m_lanEnabled = new QCheckBox(tr("Connect this qTLF to the other stations of the local network"), net);
+        m_lanEnabled->setChecked(lan.enabled);
+        m_lanNode = new QLineEdit(lan.node, net);
+        m_lanNode->setMaxLength(16);
+        m_lanNode->setPlaceholderText(LanConfig::defaultNode());
+        m_lanNode->setToolTip(tr("Name of this station for the others (RUN, MULT, SPECTATOR…): different on each PC"));
+        m_lanPort = new QSpinBox(net);
+        m_lanPort->setRange(1024, 65535);
+        m_lanPort->setValue(lan.port);
+        m_lanPort->setToolTip(tr("UDP port, the same on every station (default 7373)"));
+        m_lanPeers = new QLineEdit(lan.peers, net);
+        m_lanPeers->setPlaceholderText(tr("empty = automatic (broadcast on the local network)"));
+        m_lanPeers->setToolTip(tr("IP addresses of the other stations, separated by spaces, optionally with "
+                                  ":port (192.168.1.12 192.168.1.13:7374). Needed only when broadcasts do "
+                                  "not pass (Wi-Fi isolation, VPN…)."));
+        nf->addRow(m_lanEnabled);
+        nf->addRow(tr("Station name"), m_lanNode);
+        nf->addRow(tr("UDP port"), m_lanPort);
+        nf->addRow(tr("Other stations"), m_lanPeers);
+        auto *note = new QLabel(tr("The stations send each other the QSOs (logged, edited, deleted), their "
+                                   "frequency, band and mode, the serial numbers used and chat messages "
+                                   "(window Windows › Network, or <b>:msg text</b> in the Call field). Every "
+                                   "station keeps a complete log; a station started late gets the missing QSOs "
+                                   "by itself.<br><br>"
+                                   "Every station must open <b>the same contest</b>: same rules, same date and "
+                                   "same callsign. The PC clocks must be right (NTP). A spectator PC is simply a "
+                                   "qTLF on which nobody logs."), net);
+        note->setWordWrap(true);
+        note->setEnabled(false);
+        nf->addRow(note);
+        auto updateFields = [this] {
+            const bool on = m_lanEnabled->isChecked();
+            m_lanNode->setEnabled(on);
+            m_lanPort->setEnabled(on);
+            m_lanPeers->setEnabled(on);
+        };
+        connect(m_lanEnabled, &QCheckBox::toggled, this, updateFields);
+        updateFields();
+
+        // remote server (MariaDB / MySQL): journal of every station, also reachable from far away
+        const ServerConfig srv = ServerConfig::load();
+        auto *box = new QGroupBox(tr("Remote server (MariaDB / MySQL, e.g. on a NAS)"), net);
+        auto *sf = new QFormLayout(box);
+        m_srvEnabled = new QCheckBox(tr("Share the QSOs through this server"), box);
+        m_srvEnabled->setChecked(srv.enabled);
+        m_srvHost = new QLineEdit(srv.host, box);
+        m_srvHost->setPlaceholderText(tr("IP address or name, e.g. 192.168.1.10"));
+        m_srvPort = new QSpinBox(box);
+        m_srvPort->setRange(1, 65535);
+        m_srvPort->setValue(srv.port);
+        m_srvDb = new QLineEdit(srv.database, box);
+        m_srvUser = new QLineEdit(srv.user, box);
+        m_srvPassword = new QLineEdit(srv.password, box);
+        m_srvPassword->setEchoMode(QLineEdit::Password);
+        m_srvPassword->setToolTip(tr("Stored in qTLF.ini (plain text): give this user rights on this database only"));
+        auto *testRow = new QHBoxLayout;
+        auto *testBtn = new QPushButton(tr("Test connection"), box);
+        testBtn->setAutoDefault(false);
+        m_srvResult = new QLabel(box);
+        m_srvResult->setWordWrap(true);
+        testRow->addWidget(testBtn);
+        testRow->addWidget(m_srvResult, 1);
+        connect(testBtn, &QPushButton::clicked, this, [this] {
+            ServerConfig c;
+            c.host = m_srvHost->text().trimmed();
+            c.port = m_srvPort->value();
+            c.database = m_srvDb->text().trimmed();
+            c.user = m_srvUser->text().trimmed();
+            c.password = m_srvPassword->text();
+            m_srvResult->setText(tr("Connecting…"));
+            m_srvResult->setStyleSheet(QString());
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            QApplication::processEvents();
+            const QString err = ServerConfig::test(c);
+            QApplication::restoreOverrideCursor();
+            m_srvResult->setText(err.isEmpty() ? tr("Connection OK (tables ready)") : err);
+            m_srvResult->setStyleSheet(err.isEmpty() ? "color: #198754;" : "color: #dc3545;");
+        });
+        sf->addRow(m_srvEnabled);
+        sf->addRow(tr("Server"), m_srvHost);
+        sf->addRow(tr("Port"), m_srvPort);
+        sf->addRow(tr("Database"), m_srvDb);
+        sf->addRow(tr("User"), m_srvUser);
+        sf->addRow(tr("Password"), m_srvPassword);
+        sf->addRow(testRow);
+        auto *srvNote = new QLabel(tr("Every QSO is kept on this PC and copied to the server; every station reads "
+                                      "the QSOs of the others from it (every 5 s) and gets what it missed when the "
+                                      "server comes back. Works with or without the local network above (a PC far "
+                                      "away: through a VPN, never an open port on the Internet). The database and "
+                                      "the user must exist; qTLF creates its tables."), box);
+        srvNote->setWordWrap(true);
+        srvNote->setEnabled(false);
+        sf->addRow(srvNote);
+        if (!ServerConfig::driverAvailable()) {
+            auto *drv = new QLabel(ServerConfig::driverHelp(), box);
+            drv->setWordWrap(true);
+            drv->setStyleSheet("color: #dc3545;");
+            sf->addRow(drv);
+        }
+        auto updateSrv = [this, testBtn] {
+            const bool on = m_srvEnabled->isChecked();
+            for (QWidget *w : {static_cast<QWidget *>(m_srvHost), static_cast<QWidget *>(m_srvPort),
+                               static_cast<QWidget *>(m_srvDb), static_cast<QWidget *>(m_srvUser),
+                               static_cast<QWidget *>(m_srvPassword), static_cast<QWidget *>(testBtn)})
+                w->setEnabled(on);
+        };
+        connect(m_srvEnabled, &QCheckBox::toggled, this, updateSrv);
+        updateSrv();
+        nf->addRow(box);
+
+        auto *netScroll = new QScrollArea;
+        netScroll->setWidgetResizable(true);
+        netScroll->setFrameShape(QFrame::NoFrame);
+        netScroll->setWidget(net);
+        tabs->addTab(netScroll, tr("Network"));
+    }
 
     // ---------------- Paths
     auto *paths = new QWidget;
@@ -243,6 +426,11 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
     auto *restart = new QLabel(tr("Changes to the paths need a restart of qTLF."), paths);
     restart->setEnabled(false);
     pf->addRow(restart);
+    m_checkUpdates = new QCheckBox(tr("Check for a new version of qTLF at start-up (GitHub, at most once a day)"), paths);
+    m_checkUpdates->setChecked(UpdateCheck::enabled());
+    m_checkUpdates->setToolTip(tr("Only tells you (status bar); nothing is downloaded or installed. "
+                                  "Help › Check for updates asks at any time."));
+    pf->addRow(m_checkUpdates);
     tabs->addTab(paths, tr("Paths"));
 
     // ---------------- Language (user interface)
@@ -351,6 +539,7 @@ void SettingsDialog::accept()
     s.setValue("station/locator", m_locator->text().trimmed().toUpper());
     s.setValue("station/address", m_address->toPlainText().trimmed());
     s.setValue("paths/rules", m_rulesPath->text().trimmed());
+    UpdateCheck::setEnabled(m_checkUpdates->isChecked());
     s.setValue("database/path", m_dbPath->text().trimmed());
 
     CwConfig cw;
@@ -371,7 +560,24 @@ void SettingsDialog::accept()
     cw.escStopsTxOnly = m_escTxOnly->isChecked();
     for (QLineEdit *e : m_messages)
         cw.messages << e->text();
+    cw.greeting = m_greeting->text().trimmed();
     cw.save();
+    LanConfig lan;
+    lan.enabled = m_lanEnabled->isChecked();
+    lan.node = m_lanNode->text().trimmed().toUpper();
+    if (lan.node.isEmpty())
+        lan.node = LanConfig::defaultNode();
+    lan.port = m_lanPort->value();
+    lan.peers = m_lanPeers->text().trimmed();
+    lan.save();
+    ServerConfig srv;
+    srv.enabled = m_srvEnabled->isChecked();
+    srv.host = m_srvHost->text().trimmed();
+    srv.port = m_srvPort->value();
+    srv.database = m_srvDb->text().trimmed();
+    srv.user = m_srvUser->text().trimmed();
+    srv.password = m_srvPassword->text();
+    srv.save();
     trx.save();
     const QString lang = m_language->currentData().toString();
     if (lang != Translations::configured()) {

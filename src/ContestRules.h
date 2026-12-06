@@ -74,6 +74,10 @@ public:
 
     // --- schedule
     int defaultMonth = 0, defaultDay = 0;          // schedule.default_date
+    // optional CW messages of the contest ("cw_messages"): index as CwConfig (0 = F1 … 11 = F12,
+    // 12 = CQ_TU_MSG, 13 = S&P_TU_MSG, 14 = greeting of the macro $). Imported only on request (new contest, Configuration ›
+    // CW messages › Import), never by Ctrl+R.
+    QMap<int, QString> cwMessages;
     int startWeekday = 0;                          // schedule.start_weekday: 1 = Monday … 7 = Sunday, 0 = any
     QList<PeriodDef> periods;                      // schedule.periods
 

@@ -10,8 +10,9 @@
 #
 #  Installed files (prefix ~/.local):
 #    bin/qtlf
-#    share/qtlf/rules/...            contests (a changed shipped contest is replaced, old one in rules-backup/)
 #    share/applications/qtlf.desktop + share/icons/hicolor/*/apps/qtlf.png  (menu entry)
+#  The contest folders (rules) are not part of qTLF: put them in ~/.local/share/qtlf/rules
+#  (or choose a folder in Configuration › Paths).
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
@@ -50,16 +51,16 @@ if [ "$DO_DEPS" = 1 ]; then
         *" debian "*|*" ubuntu "*)
             sudo apt-get update
             sudo apt-get install -y build-essential cmake libhamlib-utils qt6-l10n-tools qt6-tools-dev \
-                qt6-base-dev qt6-declarative-dev libqt6sql6-sqlite \
+                qt6-base-dev qt6-declarative-dev libqt6sql6-sqlite libqt6sql6-mysql \
                 qml6-module-qtquick qml6-module-qtquick-layouts \
                 qml6-module-qtquick-window qml6-module-qtqml-workerscript ;;
         *" fedora "*|*" rhel "*)
-            sudo dnf install -y gcc-c++ make cmake hamlib qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel ;;
+            sudo dnf install -y gcc-c++ make cmake hamlib qt6-qtbase-devel qt6-qtbase-mysql qt6-qtdeclarative-devel qt6-qttools-devel ;;
         *" arch "*)
-            sudo pacman -S --needed --noconfirm base-devel cmake hamlib qt6-base qt6-declarative qt6-tools ;;
+            sudo pacman -S --needed --noconfirm base-devel cmake hamlib qt6-base qt6-declarative qt6-tools mariadb-libs ;;
         *" suse "*|*" opensuse "*)
             sudo zypper install -y gcc-c++ make cmake hamlib qt6-base-devel qt6-declarative-devel qt6-tools-linguist \
-                qt6-sql-sqlite ;;
+                qt6-sql-sqlite qt6-sql-mysql ;;
         *) die "Unknown distribution '${ID:-?}': install CMake, a C++17 compiler and Qt >= 6.2
        (Widgets, Sql + SQLite driver, Qml, Quick, QuickWidgets, Network) by hand." ;;
     esac
@@ -98,7 +99,8 @@ command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$PRE
 
 say "qTLF installed"
 echo "  program : $PREFIX/bin/qtlf"
-echo "  contests: $PREFIX/share/qtlf/rules"
+echo "  contests: not installed with qTLF — put the contest folders in $PREFIX/share/qtlf/rules"
+echo "            (or choose a folder in Configuration › Paths)"
 echo "  menu    : qTLF (Network / Ham Radio)"
 case ":$PATH:" in
     *":$PREFIX/bin:"*) echo "  start   : qtlf" ;;

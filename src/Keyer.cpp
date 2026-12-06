@@ -102,7 +102,8 @@ void CwDaemonKeyer::send(const QByteArray &datagram)
 void CwDaemonKeyer::sendText(const QString &text)
 {
     // cwdaemon plays letters, digits, punctuation and the prosign characters * = < ( ! & >
-    // itself, and its + / - change the speed by 2 wpm: qTLF's ^ / ~ become + / -.
+    // itself, and its + / - change the speed by 2 wpm (the qTLF macros). Old ^ / ~ become + / -
+    // (cwdaemon: ^ = "reply when done" and cuts the text, ~ = half space).
     QString t = text.toUpper();
     t.replace('^', '+').replace('~', '-');
     send(t.toLatin1());
@@ -298,7 +299,7 @@ void SerialKeyer::run()
         if (!m_port)
             HamlibTrx::cwActive(true);        // pauses the CAT polling, waits for a poll in progress
 #endif
-        int delta = 0;                         // ^ / ~ in this message
+        int delta = 0;                         // + / - in this message
         auto t = Clock::now();
         bool ok = true;
         for (const QChar c : text) {
@@ -423,7 +424,7 @@ QByteArray WinKeyer::encode(const QString &text, int wpm)
     // implementation knows (the RigExpert TI-5000 does not play all the ASCII punctuation).
     static const QHash<QChar, QByteArray> merged = {
         {'*', "AR"}, {'<', "SK"}, {'!', "SN"}, {'&', "AS"}, {'>', "BK"},
-        {'+', "AR"}, {'=', "BT"}, {'/', "DN"}, {'?', "UD"}, {'.', "RK"}, {',', "GW"}, {'-', "DU"},
+        {'=', "BT"}, {'/', "DN"}, {'?', "UD"}, {'.', "RK"}, {',', "GW"},
         {'\'', "WG"}, {':', "OS"}, {';', "KR"}, {'(', "KN"}, {')', "KK"}, {'"', "RR"}, {'@', "AC"},
         {'_', "UK"}};
     static const QString plain = QStringLiteral("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ");

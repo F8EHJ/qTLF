@@ -1,0 +1,127 @@
+
+{
+  "name": "Tuesday's Telegraphy Contest - SP-CW Club",
+  "short_name": "SPWC-TTC",
+  "description": "Weekly CW contest every Tuesday, 19:30-20:30 UTC. Four 15-minute stages. 80m and 40m bands. One point per valid QSO. Multiplier: unique callsigns across all stages and bands. Final score = QSOs x unique callsigns.",
+  "url": "https://spcwc.pl/ttc/rules/en",
+  "schedule": {
+    "start_weekday": "tuesday",
+    "periods": [
+      {
+        "day": 0,
+        "start_utc": "19:30",
+        "end_utc": "19:45"
+      },
+      {
+        "day": 0,
+        "start_utc": "19:45",
+        "end_utc": "20:00"
+      },
+      {
+        "day": 0,
+        "start_utc": "20:00",
+        "end_utc": "20:15"
+      },
+      {
+        "day": 0,
+        "start_utc": "20:15",
+        "end_utc": "20:30"
+      }
+    ]
+  },
+  "modes": [
+    "CW"
+  ],
+  "bands": [
+    {
+      "name": "80m",
+      "low_khz": 3520,
+      "high_khz": 3555,
+      "cabrillo": "3500"
+    },
+    {
+      "name": "40m",
+      "low_khz": 7010,
+      "high_khz": 7040,
+      "cabrillo": "7000"
+    }
+  ],
+  "exchange": {
+    "rst": {
+      "sent": "599",
+      "received": "599"
+    },
+    "sent": {
+      "label": "Serial Sent",
+      "type": "serial",
+      "serial_start": 1,
+      "serial_digits": 3
+    },
+    "received": {
+      "label": "Serial Received",
+      "type": "number",
+      "required": true,
+      "pattern": "[0-9]{3}",
+      "prefill": "none",
+      "completion": false
+    }
+  },
+  "dupe": "none",
+  "scoring": "scoring.js",
+  "windows": [
+    {
+      "id": "score",
+      "title": "TTC Score",
+      "qml": "windows/Score.qml",
+      "area": "right",
+      "visible": true
+    },
+    {
+      "id": "rate",
+      "title": "Rate",
+      "qml": "windows/Rate.qml",
+      "area": "bottom",
+      "visible": true
+    }
+  ],
+  "cabrillo": {
+    "contest": "TTC-SPCWC",
+    "fields": [
+      {
+        "tag": "CATEGORY-OPERATOR",
+        "label": "Operator",
+        "values": [
+          "SINGLE-OP"
+        ],
+        "default": "SINGLE-OP"
+      },
+      {
+        "tag": "CATEGORY-POWER",
+        "label": "Power",
+        "values": [
+          "QRP",
+          "LOW",
+          "HIGH"
+        ]
+      },
+      {
+        "tag": "CATEGORY-BAND",
+        "label": "Band",
+        "values": [
+          "40M",
+          "80M",
+          "ALL"
+        ]
+      },
+      {
+        "tag": "CLUB",
+        "label": "Team Code"
+      }
+    ],
+    "header": {
+      "CATEGORY-MODE": "CW"
+    },
+    "qso_template": "{freq:>5} {mode:2} {date} {time} {mycall:13} {rst_s:3} {exch_s:6} {call:13} {rst_r:3} {exch_r:6}"
+  }
+}
+

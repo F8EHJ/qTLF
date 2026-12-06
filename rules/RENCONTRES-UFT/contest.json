@@ -1,7 +1,8 @@
 {
     "name": "Rencontres UFT",
     "short_name": "RENCONTRES-UFT",
-    "description": "Union Française des Télégraphistes — CW. Saturday 0500-0800 and 1500-1800 UTC, Sunday 0700-1000 UTC.",
+    "description": "Union Française des Télégraphistes — CW. Samedi 0500-0800 and 1500-1800 UTC, Dimanche 0700-1000 UTC.",
+    "url": "https://www.uft.net/activites-et-concours/rencontres-uft/",
 
     "schedule": {
         "start_weekday": "saturday",
@@ -10,6 +11,13 @@
             { "day": 0, "start_utc": "15:00", "end_utc": "18:00" },
             { "day": 1, "start_utc": "07:00", "end_utc": "10:00" }
         ]
+    },
+    "cw_messages": {
+        "F1": "CQ UFT % UFT",       "F2": "@ BJR^^5NN~~ #",   "F3": "@ BJR^^5NN~~ #",
+        "F4": "TU %",            "F5": "@",            "F6": "%",
+        "F7": "@ QSO B4",        "F8": "AGN",          "F11": "NR?",
+        "F12": "CQ UFT % UFT",
+        "CQ_TU": "QSL MCI TU",         "SP_TU": "BJR 5NN # # k"
     },
 
     "modes": ["CW"],
@@ -25,12 +33,12 @@
     "exchange": {
         "rst": { "sent": "599", "received": "599" },
         "sent": {
-            "label": "My UFT Nr",
+            "label": "Mon No UFT",
             "type": "fixed",
-            "prompt": "Your UFT member number, or NM if you are not a member"
+            "prompt": "Votre Numéro UFT, ou NM vous n'êtes pas membre'"
         },
         "received": {
-            "label": "UFT Nr",
+            "label": "No UFT",
             "type": "text",
             "required": true,
             "pattern": "[0-9]+|NM",
@@ -43,6 +51,7 @@
 
     "call_exchange": {
         "file": "UFT_mini_2021.csv",
+        "url": "https://raw.githubusercontent.com/f8ehj/qTLF/main/rules/RENCONTRES-UFT/UFT_mini_2021.csv",
         "fields": ["call", "nr", "name", "type"],
         "exchange_field": "nr"
     },
@@ -58,7 +67,7 @@
     "windows": [
         { "id": "score",   "title": "UFT score",    "qml": "windows/Score.qml",   "area": "right", "visible": true },
         { "id": "station", "title": "Station info", "qml": "windows/Station.qml", "area": "right", "visible": true },
-        { "id": "rate",    "title": "Rate",         "qml": "windows/Rate.qml",    "area": "bottom", "visible": true }
+        { "id": "rate",    "title": "Taux",         "qml": "windows/Rate.qml",    "area": "bottom", "visible": true }
     ],
 
     "cabrillo": {
@@ -73,4 +82,5 @@
         "header": { "CATEGORY-MODE": "CW" },
         "qso_template": "{freq:>5} {mode:2} {date} {time} {mycall:13} {rst_s:3} {exch_s:6} {call:13} {rst_r:3} {exch_r:6}"
     }
+
 }

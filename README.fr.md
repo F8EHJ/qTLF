@@ -70,9 +70,15 @@ L'interface existe en anglais, français, italien, allemand et espagnol (*Config
   trafic général (LoTW, QRZ.com, Log4OM…) : CALL, QSO_DATE, TIME_ON, BAND, FREQ, MODE/SUBMODE, RST,
   STX/SRX (numéro de série) ou STX_STRING/SRX_STRING, CONTEST_ID, STATION_CALLSIGN, MY_GRIDSQUARE,
   COMMENT, et le statut qTLF dans APP_QTLF_STATUS.
+* **Vérification de nouvelle version** au démarrage (Releases GitHub, au plus une fois par jour,
+  désactivable dans *Configuration › Paths*) et *Aide › Vérifier les mises à jour…* : la barre d'état
+  affiche *qTLF x.y.z disponible*, avec un lien vers la page de téléchargement. Rien n'est installé
+  automatiquement.
 * **Langues** : anglais (par défaut), français (fr), italien (it), allemand (de), espagnol (es) ;
   *Configuration › Language*. Seule l'interface est traduite (règlements, fenêtres QML et codes de
   statut restent en anglais). Voir docs/TRANSLATING.md pour en ajouter une.
+* **Réseau entre postes** (multi-opérateur, PC spectateur dans une autre pièce), à la manière du
+  mode LAN de TLF — voir *Réseau* plus bas.
 * Base **SQLite** unique (tous les concours dans un fichier), SQL portable, prête pour un serveur
   distant plus tard.
 
@@ -119,9 +125,9 @@ cmake --install build
 
 Où se trouvent les choses :
 
-* **Concours** : le premier qui existe parmi `$QTLF_RULES`, *Configuration › Paths › Rules folder*,
-  `<exe>/rules`, `<exe>/../share/qtlf/rules`, le `rules/` des sources (compilations de développement),
-  `./rules`.
+* **Concours** (dossiers de règles, **ne font pas partie de qTLF**, installés à part) : le premier
+  qui existe parmi `$QTLF_RULES`, *Configuration › Paths › Rules folder*, `<exe>/rules`,
+  `<exe>/../rules`, `<exe>/../share/qtlf/rules` (Linux : `~/.local/share/qtlf/rules`), `./rules`.
 * **Configuration** : un fichier INI — Linux/macOS `~/.config/qTLF/qTLF.ini`, Windows
   `%APPDATA%\qTLF\qTLF.ini` (chemin affiché dans Configuration et *Help › About*). Exemple pour le TRX :
   ```ini
@@ -199,13 +205,24 @@ Quand l'auto-CQ s'arrête (F12 à nouveau ou clic dessus, ÉCHAP, premier caract
 vide, ENTRÉE, une autre touche F), la CW en cours d'émission est arrêtée aussi.
 
 *Configuration › CW messages* (ou clic droit sur une touche) : F1–F12, CQ_TU_MSG (13) et S&P_TU_MSG (14).
+Un concours peut fournir ses propres messages (`cw_messages` dans contest.json) : ils ne sont importés
+que sur demande — case *Importer les messages CW de ce concours* à la création, ou *Configuration ›
+CW messages › Importer les messages du concours…* (contest.json relu). Ctrl+R ne les importe jamais.
 
-| Macro | | Envoyé tel quel | |
+Les macros sont celles de TLF / cwdaemon, avec le même sens sur les trois manipulateurs (cwdaemon,
+WinKeyer, port série) : un message écrit pour TLF fonctionne tel quel.
+
+| Macro | | Prosigne / commande | |
 |---|---|---|---|
 | `%` | mon indicatif (*Configuration › Station*) | `*` `=` `<` `(` | AR BT SK KN |
 | `@` | champ Call (`?` s'il est vide) | `!` `&` `>` | SN AS BK |
-| `#` | échange envoyé | `^` / `~` | vitesse +2 / −2 WPM (tous les manipulateurs) |
-| `[` | RST envoyé | `+` / `-` | cwdaemon : vitesse +2 / −2 WPM ; WinKeyer et série : signes `.-.-.` `-....-` |
+| `#` | échange envoyé | `+` / `-` | vitesse +2 / −2 WPM |
+| `[` | RST envoyé | | |
+| `$` | salutation : champ *$ Salutation* de *Configuration › CW messages* (GM, GE, BJR…), ou `"$"` de `cw_messages` | | |
+
+`-` étant la vitesse, le trait d'union ne peut pas être envoyé (comme dans TLF) : utiliser `/`. Les
+anciennes macros de vitesse `^` / `~` de qTLF changent toujours la vitesse à l'envoi (le texte des
+messages n'est pas modifié).
 
 Séquence ENTRÉE :
 
@@ -232,22 +249,61 @@ l'*Adapter for loopback traffic* ; filtre `udp.port == 6789`) ou Packet Sender e
 Manipulateur série : une LED + une résistance de 1 kΩ entre DTR (broche 4 d'une DB9) et la masse
 (broche 5), ou écoutez la tonalité locale du poste, émission coupée (*BK-IN* OFF).
 
+## Réseau (plusieurs postes)
+
+Plusieurs qTLF du réseau local partagent le log, sans aucun serveur : chaque poste garde un log
+complet, et les postes s'envoient de petits messages UDP, comme TLF en mode LAN.
+
+* **Configuration › Réseau…** (ou l'onglet *Network* de la configuration) : cocher *Connect this qTLF…*, donner à chaque PC son propre **nom de
+  poste** (RUN, MULT, SPECTATEUR…). Le port UDP (7373) est le même partout. *Other stations* reste
+  vide (diffusion sur le réseau local), sauf si la diffusion ne passe pas (isolation Wi-Fi, VPN) :
+  indiquer alors les adresses IP des autres PC (`192.168.1.12 192.168.1.13:7374`).
+* **Tous les postes ouvrent le même concours** : mêmes règles, même date, même indicatif (le créer
+  une fois sur chaque PC). Les horloges des PC doivent être à l'heure (NTP : voir docs/REMOTE-SERVER.fr.md §7).
+* Ce qui est partagé :
+  * les **QSO** : loggués, corrigés et supprimés, aussitôt sur tous les postes. Doublons, score,
+    multiplicateurs et fenêtres QML (Rate…) en tiennent compte. Le log a une colonne *Station*
+    (recherche `station:RUN`) ;
+  * les **numéros de série** (compteur commun) : un numéro envoyé en CW (`#`) ou loggué n'est pas
+    redonné par un autre poste ;
+  * la **fréquence, la bande, CQ / S&P et le nombre de QSO** de chaque poste (fenêtre *Windows ›
+    Network*, Ctrl+Shift+N) ; le nom du poste est en vert foncé quand la liaison est bonne, en rouge
+    quand il ne répond plus (35 s) ;
+  * un **chat** entre opérateurs (fenêtre Network, ou `:msg texte` dans le champ Call).
+* **Rattrapage** : un poste démarré en retard, ou qui a manqué des messages, récupère tout seul les
+  QSO manquants (et les suppressions) : chaque poste annonce une empreinte de son log toutes les
+  10 s, et les postes dont les logs diffèrent se les échangent.
+* **PC spectateur** : simplement un qTLF sur lequel personne ne loggue — son score et ses fenêtres
+  suivent en direct.
+* Barre d'état : *LAN RUN : 2 autres postes* (clic = fenêtre Network).
+
+### Serveur distant (MariaDB / MySQL)
+
+Un serveur MariaDB (par exemple le paquet *MariaDB 10* d'un NAS Synology) peut conserver et partager
+les QSO de tous les postes, avec ou sans le réseau local ci-dessus (un PC ailleurs : par un VPN).
+
+* **Installer le serveur** (NAS Synology pas à pas, MariaDB sous Linux, problèmes courants,
+  fonctionnement des échanges entre postes et serveur, heure des PC) :
+  **[docs/REMOTE-SERVER.fr.md](docs/REMOTE-SERVER.fr.md)**. Sur un Synology, MariaDB 10 utilise en
+  général le port **3307**.
+* **Configuration › Réseau… › Remote server** : adresse du serveur, port, base, utilisateur, mot de
+  passe ; *Test connection*. qTLF crée ses tables lui-même ; la base et l'utilisateur doivent exister.
+* Le log de chaque PC reste sa base SQLite locale : **la saisie n'attend jamais le serveur**. Chaque
+  QSO loggué, corrigé ou supprimé est copié aussitôt sur le serveur ; toutes les 5 s chaque poste lit
+  les changements des autres ; quand le serveur revient (et chaque minute), les deux logs sont comparés
+  et chacun récupère ce qui lui manque.
+* Barre d'état : *Server 192.168.1.10: OK* (vert) ou *unreachable* (rouge, nouvel essai toutes les 15 s).
+* Il faut le pilote MariaDB de Qt : Linux `libqt6sql6-mysql` ; Windows `qsqlmysql.dll` + `libmariadb.dll`
+  (voir docs/BUILD-WINDOWS.md §6). Le mot de passe est enregistré dans qTLF.ini : ne donner à cet
+  utilisateur des droits que sur cette base, depuis le réseau local seulement, et ne jamais ouvrir
+  le port de MariaDB sur Internet.
+
 ## Écrire un concours
 
-Voir **[docs/RULES.md](docs/RULES.md)** (en anglais). Quatre exemples sont fournis :
-
-* `rules/SKM` — Silent Key Memorial Contest (<https://skmc.hu/en/rules.html>) : CW, 80/40 m, échange
-  RST + un indicatif Silent Key ; 1 point par QSO valide (l'échange reçu doit être un indicatif),
-  multiplicateurs = indicatifs SK différents par bande, score final = points × multiplicateurs.
-* `rules/CQWW-CW` — CQ WW DX Contest CW (48 h, samedi–dimanche) : échange RST + zone CQ
-  (pré-remplie depuis cty.dat), points 3 / 2 / 1 / 0 selon continent et pays, multiplicateurs = zones +
-  pays DXCC/WAE par bande, catégories mono-bande, temps de trafic de l'overlay CLASSIC ; fenêtres
-  Score, CQ Zones (carte) et Rate.
-* `rules/GENERIC` — modèle avec numéros de série et une fenêtre de taux.
-* `rules/RENCONTRES-UFT` — Rencontres UFT (CW, 3 périodes) : échange = numéro de membre UFT ou NM,
-  points selon membre / non-membre et même continent / DX (cty.dat, téléchargé automatiquement),
-  multiplicateurs = membres par bande, liste des membres `UFT_mini_2021.csv` (nom et type affichés
-  pendant la frappe).
+Voir **[docs/RULES.md](docs/RULES.md)** (en anglais). Les dossiers de concours **ne font pas partie
+de qTLF** : ils sont distribués à part (un dossier par concours) et copiés dans le dossier des règles
+(voir *Où se trouvent les choses* plus haut). qTLF ne les installe ni ne les remplace : une mise à
+jour de qTLF n'y touche jamais.
 
 ## Créer un dossier de concours avec une IA
 
@@ -280,17 +336,16 @@ prompt **[docs/AI-PROMPT-CONTEST.txt](docs/AI-PROMPT-CONTEST.txt)**, qui contien
    ```
    Où est `rules/` ? La page *New contest* de la fenêtre de démarrage l'affiche
    (*Rules folder: …*). Linux : `~/.local/share/qtlf/rules/`. Dossier Windows portable :
-   `rules\` à côté de `qtlf.exe` — quand vous dézippez une nouvelle version, recopiez vos propres
+   `rules\` à côté de `qtlf.exe` — quand vous dézippez une nouvelle version, recopiez vos
    concours dans son `rules\`, ou gardez-les dans un dossier à vous choisi dans
-   *Configuration › Paths… › Rules folder*.
+   *Configuration › Paths… › Rules folder* (le plus simple : rien à recopier à chaque mise à jour).
 4. Lancez qTLF (ou *Contest › Open / new contest*) : le nouveau concours est dans la liste. Si
    `contest.json` contient une erreur, qTLF indique laquelle ; renvoyez le message à l'IA.
 5. Testez avec les 5 à 10 QSO donnés par l'IA à la fin de sa réponse : les statuts et le score
    doivent être ceux attendus. Après une modification de `scoring.js` ou d'un `.qml`, **Ctrl+R**
    les recharge sans redémarrer.
 
-Le format est décrit en détail dans **[docs/RULES.md](docs/RULES.md)** ; les trois concours fournis
-sont de bons exemples.
+Le format est décrit en détail dans **[docs/RULES.md](docs/RULES.md)**.
 
 ## Icône
 
@@ -318,4 +373,4 @@ Voir la section *Source layout* du [README anglais](README.md#source-layout).
 
 ## Idées pour la suite
 
-Base de données distante (pilote QPSQL / QMYSQL), mode clavier CW, autres pilotes de TRX (OmniRig, Flrig), carte de bande / DX cluster, multi-opérateur en réseau.
+Mode clavier CW, autres pilotes de TRX (OmniRig, Flrig), carte de bande / DX cluster, multi-opérateur / multi-émetteur (numéro d'émetteur dans le Cabrillo, changement de bande par poste).

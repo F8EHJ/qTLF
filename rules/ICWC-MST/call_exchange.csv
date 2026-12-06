@@ -1,0 +1,6 @@
+# call_exchange: station ; operator name (pre-fills the "Name Nr" field, then type the serial number)
+# Replace the fictitious lines below with your own list (e.g. exported from your MST logs).
+call;name
+# F5XYZ;PIERRE
+# K1ABC;JOHN
+# DL1AA;HANS

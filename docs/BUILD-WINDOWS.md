@@ -33,7 +33,7 @@ It shows the tools found, then `[1/3] Configure`, `[2/3] Compile`, `[3/3] Deploy
 step failed and why.
 
 Result: `build-win\qtlf-deploy\` with `qtlf.exe`, the Qt DLLs, the QML modules, Qt's translations
-(`translations\qtbase_fr.qm`… for the OK / Cancel buttons), `rules\` and the
+(`translations\qtbase_fr.qm`… for the OK / Cancel buttons) and the
 Hamlib DLLs (`libhamlib-4.dll`, `libusb-1.0.dll`, `libwinpthread-1.dll`, `libgcc_s_*.dll`).
 Zip that folder: it runs on any Windows 10/11 PC without installing anything.
 
@@ -100,5 +100,54 @@ Check with Hamlib alone first (same folder): `rigctl -m 3073 -s 115200 -r COM5 f
 ## 5. Configuration and data
 
 * Configuration: `%APPDATA%\qTLF\qTLF.ini`
-* Logs database: `%LOCALAPPDATA%\qTLF\qTLF\qtlf.sqlite`
-* Contests: `rules\` next to `qtlf.exe`
+* Logs database: `%LOCALAPPDATA%\qTLF\qTLF\qtlf.sqlite` (always the log of this PC, also with
+  the remote server)
+* Contests (not part of qTLF, not deployed): a `rules\` folder next to `qtlf.exe`, or the folder
+  chosen in Configuration › Paths › Rules folder
+
+## 6. Remote server (MariaDB / MySQL) on Windows
+
+The remote server of *Configuration › Network* needs Qt's MariaDB / MySQL driver. Binary builds
+of Qt only ship the SQLite (and ODBC, PostgreSQL) drivers: `qsqlmysql.dll` must be built once
+for your Qt version (without it qTLF works, the remote server says the driver is missing).
+
+1. **MariaDB Connector/C** (64-bit, <https://mariadb.com/downloads/connectors/>): install it, then
+   **copy its `include\` and `lib\` folders to a path without spaces**, e.g. `G:\mariadb\` — with
+   `C:\Program Files\…` the MinGW compiler stops with
+   `cc1.exe: fatal error: Files/MariaDB/MariaDB\: No such file or directory`:
+   ```bat
+   xcopy /e /i "C:\Program Files\MariaDB\MariaDB Connector C 64-bit\include" G:\mariadb\include
+   xcopy /e /i "C:\Program Files\MariaDB\MariaDB Connector C 64-bit\lib" G:\mariadb\lib
+   ```
+2. **Qt sources** of **exactly** your Qt version: Qt MaintenanceTool › Add or remove components ›
+   Qt 6.x › *Sources*; or, if the tool does not offer them, only the qtbase archive
+   `https://download.qt.io/official_releases/qt/6.x/6.x.y/submodules/qtbase-everywhere-src-6.x.y.zip`
+   (older versions: `…/archive/qt/…`), unzipped to a short path. Only its
+   `src\plugins\sqldrivers` folder is used: it builds against your installed Qt (seconds, not
+   the whole Qt — if the build takes an hour, the wrong `CMakeLists.txt` was opened).
+3. In the "Qt 6.x (MinGW 64-bit)" console (an empty build folder each time):
+   ```bat
+   set PATH=C:\Qt\Tools\Ninja;C:\Qt\Tools\CMake_64\bin;%PATH%
+   mkdir C:\build-sqldrivers && cd /d C:\build-sqldrivers
+   C:\Qt\6.x\mingw_64\bin\qt-cmake.bat -G Ninja C:\Qt\6.x\Src\qtbase\src\plugins\sqldrivers ^
+       -DCMAKE_BUILD_TYPE=Release -DFEATURE_sql_odbc=OFF -DFEATURE_sql_psql=OFF ^
+       -DMySQL_INCLUDE_DIR=G:/mariadb/include -DMySQL_LIBRARY=G:/mariadb/lib/libmariadb.lib
+   findstr /i "mysql" config.summary
+   cmake --build .
+   copy plugins\sqldrivers\qsqlmysql.dll C:\Qt\6.x\mingw_64\plugins\sqldrivers\
+   ```
+   `config.summary` must say *MySql ... yes* (recent Qt versions write the summary only to this
+   file). If linking fails (`undefined reference to mysql_…`), use
+   `-DMySQL_LIBRARY=G:/mariadb/lib/libmariadb.dll`.
+4. Deploy with the connector DLL:
+   ```bat
+   set QTLF_MARIADB_DLL=G:\mariadb\lib\libmariadb.dll
+   deploy-windows.bat C:\hamlib-w64-4.5.5\bin
+   ```
+   windeployqt copies `sqldrivers\qsqlmysql.dll`, the script copies `libmariadb.dll` next to
+   `qtlf.exe`. *Configuration › Network › Test connection* checks everything.
+
+Setting up the server itself (Synology NAS step by step, or MariaDB on a Linux PC), the qTLF
+settings and the troubleshooting table: **[REMOTE-SERVER.md](REMOTE-SERVER.md)**
+([version française](REMOTE-SERVER.fr.md)).
+

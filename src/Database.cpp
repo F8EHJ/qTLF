@@ -1,5 +1,7 @@
 #include "Database.h"
 
+#include <QUuid>
+
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSqlDatabase>
@@ -47,6 +49,9 @@ bool Database::open(const QString &path, QString *error)
         " tagged INTEGER DEFAULT 0, comment TEXT)",
         "CREATE INDEX IF NOT EXISTS idx_qsos_contest ON qsos(contest_id, ts_utc)",
         "CREATE INDEX IF NOT EXISTS idx_qsos_call ON qsos(contest_id, call)",
+        // QSOs deleted (LAN: a station that still has one must delete it, not send it back)
+        "CREATE TABLE IF NOT EXISTS qso_deleted ("
+        " uuid TEXT PRIMARY KEY, contest_id INTEGER NOT NULL, updated INTEGER NOT NULL)",
     };
     for (const char *s : schema) {
         if (!q.exec(QString::fromLatin1(s))) {
@@ -62,6 +67,43 @@ bool Database::open(const QString &path, QString *error)
         if (q.value(1).toString() == "fields")
             hasFields = true;
     if (!hasFields && !q.exec("ALTER TABLE contests ADD COLUMN fields TEXT")) {
+        m_error = q.lastError().text();
+        if (error) *error = m_error;
+        return false;
+    }
+    // 0.13: uuid / node / updated of each QSO (LAN)
+    QStringList cols;
+    q.exec("PRAGMA table_info(qsos)");
+    while (q.next())
+        cols << q.value(1).toString();
+    const char *added[][2] = {{"uuid", "TEXT"}, {"node", "TEXT"}, {"updated", "INTEGER DEFAULT 0"}};
+    for (auto &a : added) {
+        if (cols.contains(a[0]))
+            continue;
+        if (!q.exec(QString("ALTER TABLE qsos ADD COLUMN %1 %2").arg(a[0], a[1]))) {
+            m_error = q.lastError().text();
+            if (error) *error = m_error;
+            return false;
+        }
+    }
+    // a uuid for the QSOs of older versions
+    QList<int> ids;
+    q.exec("SELECT id FROM qsos WHERE uuid IS NULL OR uuid = ''");
+    while (q.next())
+        ids << q.value(0).toInt();
+    if (!ids.isEmpty()) {
+        QSqlDatabase db = conn();
+        db.transaction();
+        QSqlQuery u(db);
+        u.prepare("UPDATE qsos SET uuid = ? WHERE id = ?");
+        for (int id : ids) {
+            u.addBindValue(QUuid::createUuid().toString(QUuid::WithoutBraces));
+            u.addBindValue(id);
+            u.exec();
+        }
+        db.commit();
+    }
+    if (!q.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_qsos_uuid ON qsos(uuid)")) {
         m_error = q.lastError().text();
         if (error) *error = m_error;
         return false;
@@ -147,6 +189,9 @@ bool Database::deleteContest(int id)
     q.prepare("DELETE FROM qsos WHERE contest_id = ?");
     q.addBindValue(id);
     if (!q.exec()) { m_error = q.lastError().text(); return false; }
+    q.prepare("DELETE FROM qso_deleted WHERE contest_id = ?");
+    q.addBindValue(id);
+    if (!q.exec()) { m_error = q.lastError().text(); return false; }
     q.prepare("DELETE FROM contests WHERE id = ?");
     q.addBindValue(id);
     if (!q.exec()) { m_error = q.lastError().text(); return false; }
@@ -175,6 +220,9 @@ QVector<Qso> Database::qsos(int contestId)
         r.exchRcvd = q.value("exch_r").toString();
         r.tagged = q.value("tagged").toInt() != 0;
         r.comment = q.value("comment").toString();
+        r.uuid = q.value("uuid").toString();
+        r.node = q.value("node").toString();
+        r.updated = q.value("updated").toLongLong();
         out << r;
     }
     return out;
@@ -193,15 +241,18 @@ static void bindQso(QSqlQuery &q, const Qso &r)
     q.addBindValue(r.exchRcvd);
     q.addBindValue(r.tagged ? 1 : 0);
     q.addBindValue(r.comment);
+    q.addBindValue(r.node);
+    q.addBindValue(r.updated);
 }
 
 int Database::insertQso(const Qso &r)
 {
     QSqlQuery q(conn());
     q.prepare("INSERT INTO qsos (ts_utc, band, freq_khz, mode, call, rst_s, rst_r, exch_s, exch_r,"
-              " tagged, comment, contest_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
+              " tagged, comment, node, updated, contest_id, uuid) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
     bindQso(q, r);
     q.addBindValue(r.contestId);
+    q.addBindValue(r.uuid.isEmpty() ? QUuid::createUuid().toString(QUuid::WithoutBraces) : r.uuid);
     if (!q.exec()) {
         m_error = q.lastError().text();
         return 0;
@@ -213,7 +264,7 @@ bool Database::updateQso(const Qso &r)
 {
     QSqlQuery q(conn());
     q.prepare("UPDATE qsos SET ts_utc=?, band=?, freq_khz=?, mode=?, call=?, rst_s=?, rst_r=?,"
-              " exch_s=?, exch_r=?, tagged=?, comment=? WHERE id=?");
+              " exch_s=?, exch_r=?, tagged=?, comment=?, node=?, updated=? WHERE id=?");
     bindQso(q, r);
     q.addBindValue(r.id);
     if (!q.exec()) {
@@ -223,9 +274,14 @@ bool Database::updateQso(const Qso &r)
     return true;
 }
 
-bool Database::deleteQso(int id)
+bool Database::deleteQso(int id, qint64 updated)
 {
     QSqlQuery q(conn());
+    // tombstone: the uuid stays known as deleted (LAN)
+    q.prepare("SELECT uuid, contest_id FROM qsos WHERE id = ?");
+    q.addBindValue(id);
+    if (q.exec() && q.next() && !q.value(0).toString().isEmpty())
+        addTombstone(q.value(0).toString(), q.value(1).toInt(), updated);
     q.prepare("DELETE FROM qsos WHERE id = ?");
     q.addBindValue(id);
     if (!q.exec()) {
@@ -233,4 +289,38 @@ bool Database::deleteQso(int id)
         return false;
     }
     return true;
+}
+
+bool Database::addTombstone(const QString &uuid, int contestId, qint64 updated)
+{
+    QSqlQuery q(conn());
+    q.prepare("REPLACE INTO qso_deleted (uuid, contest_id, updated) VALUES (?, ?, ?)");   // SQLite and MySQL
+    q.addBindValue(uuid);
+    q.addBindValue(contestId);
+    q.addBindValue(updated);
+    if (!q.exec()) {
+        m_error = q.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+bool Database::removeTombstone(const QString &uuid)
+{
+    QSqlQuery q(conn());
+    q.prepare("DELETE FROM qso_deleted WHERE uuid = ?");
+    q.addBindValue(uuid);
+    return q.exec();
+}
+
+QHash<QString, qint64> Database::tombstones(int contestId)
+{
+    QHash<QString, qint64> out;
+    QSqlQuery q(conn());
+    q.prepare("SELECT uuid, updated FROM qso_deleted WHERE contest_id = ?");
+    q.addBindValue(contestId);
+    q.exec();
+    while (q.next())
+        out.insert(q.value(0).toString(), q.value(1).toLongLong());
+    return out;
 }

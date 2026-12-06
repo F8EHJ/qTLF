@@ -9,8 +9,7 @@ import QtQuick.Layouts
 // Cumulative number of valid QSOs (no generic error: DUPE, OUT OF PERIOD… are not counted),
 // sampled every 15 minutes from the start to the end of the contest.
 // Buttons: Current (band of the entry line), one per contest band, All — each shows / hides its
-// curve, several at the same time. Below: time between the last two logged QSOs (dupes included:
-// it is the operator's pace).
+// curve, several at the same time. X axis: every UTC hour is labelled.
 // Without periods in contest.json: from the hour of the first QSO, at least 24 h.
 Rectangle {
     id: root
@@ -31,7 +30,6 @@ Rectangle {
     property var perBand: ({})          // band -> QSOs per slot
     property var allSlots: []
     property int lastSlot: -1           // slot of the last counted QSO (the curves stop there)
-    property int gapSec: -1             // seconds between the last two QSOs, -1 = n/a
     property bool fromPeriods: true
 
     readonly property var bandColors: ({
@@ -82,13 +80,12 @@ Rectangle {
     function recompute() {
         var info = contest.info || {};
         var list = contest.qsos || [];
-        var times = [];                                  // every logged QSO (pace)
+        var times = [];                                  // every logged QSO (axis without periods)
         for (var i = 0; i < list.length; i++) {
             var t = Date.parse(list[i].datetime);
             if (!isNaN(t)) times.push(t);
         }
         times.sort(function (a, b) { return a - b; });
-        gapSec = times.length >= 2 ? Math.round((times[times.length - 1] - times[times.length - 2]) / 1000) : -1;
 
         // time axis: the contest periods, else from the hour of the first QSO (24 h minimum)
         var st = Date.parse(info.start || ""), en = Date.parse(info.end || "");
@@ -124,12 +121,6 @@ Rectangle {
         allSlots = all;
         lastSlot = last;
         chart.requestPaint();
-    }
-
-    function gapText() {
-        if (gapSec < 0) return "—";
-        var m = Math.floor(gapSec / 60), sec = gapSec % 60;
-        return m + " min " + (sec < 10 ? "0" : "") + sec + " s";
     }
 
     Connections {
@@ -194,13 +185,6 @@ Rectangle {
                     }
                 }
             }
-        }
-
-        // ---- Time since the previous QSO ----------------------------------------
-        RowLayout {
-            Layout.fillWidth: true
-            Text { text: "Time since previous QSO"; color: pal.windowText; Layout.fillWidth: true; elide: Text.ElideRight }
-            Text { text: root.gapText(); color: pal.windowText; font.family: "monospace"; font.bold: true }
         }
 
         Text {
@@ -283,21 +267,28 @@ Rectangle {
                     ctx.fillText(String(y), left - 3, gy + 3);
                 }
 
-                // X axis (UTC): midnight separator; hour labels every 1, 2, 3 or 6 h by length
+                // X axis (UTC): every hour labelled, with a tick; midnight separator.
+                // The font shrinks (9 -> 6 px) when the hours get close (long contest, narrow window).
                 var perHour = 60 / root.slotMin;
                 var bw = cw / n;
-                var hours = n / perHour;
-                var every = hours <= 6 ? 1 : hours <= 12 ? 2 : hours <= 24 ? 3 : 6;
-                var h0 = isNaN(root.startMs) ? 0 : new Date(root.startMs).getUTCHours();
+                var hourPx = perHour * bw;
+                var fpx = Math.max(6, Math.min(9, Math.floor(hourPx / 1.4)));
+                ctx.font = fpx + "px monospace";
+                // ticks on the whole UTC hours (a contest may start at 19:30)
+                var st = isNaN(root.startMs) ? 0 : root.startMs;
+                var first = Math.ceil(st / 3600000) * 3600000;
+                var t0 = (first - st) / (root.slotMin * 60000);
                 ctx.textAlign = "center";
-                for (var t = 0; t <= n; t += perHour) {
-                    var hod = (h0 + t / perHour) % 24, gx = left + t * bw;
+                for (var t = t0; t <= n; t += perHour) {
+                    var hod = new Date(st + t * root.slotMin * 60000).getUTCHours(), gx = left + t * bw;
+                    ctx.strokeStyle = root.rgba(pal.windowText, 0.5);
+                    ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(gx + 0.5, top + ch); ctx.lineTo(gx + 0.5, top + ch + 3); ctx.stroke();
                     if (hod === 0 && t > 0 && t < n) {
                         ctx.strokeStyle = root.rgba(pal.windowText, 0.35);
-                        ctx.lineWidth = 1;
                         ctx.beginPath(); ctx.moveTo(gx + 0.5, top); ctx.lineTo(gx + 0.5, top + ch); ctx.stroke();
                     }
-                    if (hod % every === 0 && t < n) {
+                    if (t < n) {
                         ctx.fillStyle = txt;
                         ctx.fillText((hod < 10 ? "0" : "") + hod, gx, H - 4);
                     }

@@ -15,6 +15,13 @@
 
 int main(int argc, char *argv[])
 {
+    // Remote server: MariaDB Connector/C >= 3.4 (libmariadb) requires TLS by default and refuses a
+    // server without TLS ("SSL is required, but the server does not support it"), e.g. MariaDB 10
+    // on a Synology NAS. Qt's QMYSQL driver has no connect option to change that; this variable
+    // of the connector does. Set before any connection; a value set by the user is kept.
+    if (qEnvironmentVariableIsEmpty("MARIADB_TLS_DISABLE_PEER_VERIFICATION"))
+        qputenv("MARIADB_TLS_DISABLE_PEER_VERIFICATION", "1");
+
     QApplication app(argc, argv);
     QApplication::setOrganizationName("qTLF");
     QApplication::setApplicationName("qTLF");
@@ -47,7 +54,10 @@ int main(int argc, char *argv[])
     std::function<bool()> openContest = [&]() -> bool {
         const QString root = AppPaths::rulesRoot();
         ContestSelectDialog dlg(&db, root, current);
-        if (dlg.exec() != QDialog::Accepted)
+        const int result = dlg.exec();
+        if (result == ContestSelectDialog::RulesFolderChanged)
+            return openContest();               // same dialog, with the new rules folder
+        if (result != QDialog::Accepted)
             return false;
         ContestInfo info;
         if (!db.contest(dlg.selectedContestId(), info)) {

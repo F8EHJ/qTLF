@@ -1,0 +1,82 @@
+{
+  "name": "ICWC Medium Speed Test",
+  "short_name": "ICWC-MST",
+  "description": "ICWC Medium Speed Test (MST), every week: Monday 1300-1400Z, Monday 1900-2000Z, Tuesday 0300-0400Z. Each session is scored on its own. CW 20-25 WPM, 160-10 m (no WARC). Exchange: name + serial number. 1 point per QSO, a station counts once per band and per session. Score = QSO points x unique callsigns worked in the session.",
+  "url": "https://internationalcwcouncil.org/mst-contest/",
+
+"cw_messages": {
+        "F1": "CQ MST % TEST",       "F2": "%",   "F3": "@ ++5NN-- Herve #",
+        "F4": "73 TU %",            "F5": "@",            "F6": "%",
+        "F7": "@ SRI QSO B4",        "F8": "AGN",          "F11": "NR?",
+        "F12": "CQ MST % TEST",
+        "CQ_TU": "QSL TU %",         "SP_TU": "QSL UR ++5NN-- Herve # "
+    },
+
+  "schedule": {
+    "start_weekday": "monday",
+    "periods": [
+      { "day": 0, "start_utc": "13:00", "end_utc": "14:00" },
+      { "day": 0, "start_utc": "19:00", "end_utc": "20:00" },
+      { "day": 1, "start_utc": "03:00", "end_utc": "04:00" }
+    ]
+  },
+
+  "modes": ["CW"],
+
+  "bands": [
+    { "name": "160m", "low_khz": 1800,  "high_khz": 2000,  "segment": [1812, 1828],   "cabrillo": "1812" },
+    { "name": "80m",  "low_khz": 3500,  "high_khz": 4000,  "segment": [3528, 3550],   "cabrillo": "3528" },
+    { "name": "40m",  "low_khz": 7000,  "high_khz": 7300,  "segment": [7015, 7050],   "cabrillo": "7025" },
+    { "name": "20m",  "low_khz": 14000, "high_khz": 14350, "segment": [14028, 14050], "cabrillo": "14028" },
+    { "name": "15m",  "low_khz": 21000, "high_khz": 21450, "segment": [21028, 21050], "cabrillo": "21028" },
+    { "name": "10m",  "low_khz": 28000, "high_khz": 29700, "segment": [28028, 28050], "cabrillo": "28028" }
+  ],
+
+  "exchange": {
+    "rst": { "sent": "599", "received": "599" },
+    "sent": {
+      "label": "Nr Sent",
+      "type": "serial",
+      "serial_start": 1,
+      "serial_digits": 1
+    },
+    "received": {
+      "label": "Name & Nr",
+      "type": "text",
+      "required": true,
+      "pattern": "[A-Z][A-Z'.-]{0,11} +[0-9]{1,4}",
+      "prefill": "none",
+      "completion": false
+    }
+  },
+
+  "dupe": "none",
+
+  "country_file": {
+    "file": "cty.dat",
+    "url": "https://www.country-files.com/cty/cty.dat"
+  },
+
+  "remote_update": "on_open",
+
+  "scoring": "scoring.js",
+
+  "windows": [
+    { "id": "score", "title": "Score", "qml": "windows/Score.qml", "area": "right", "visible": true },
+    { "id": "frequencies", "title": "Frequencies", "qml": "windows/Frequencies.qml", "area": "right", "visible": true },
+    { "id": "rate", "title": "Rate", "qml": "windows/Rate.qml", "area": "bottom", "visible": true }
+  ],
+
+  "cabrillo": {
+    "contest": "ICWC-MST",
+    "fields": [
+      { "tag": "CATEGORY-OPERATOR",    "label": "Operator",          "values": ["SINGLE-OP"] },
+      { "tag": "CATEGORY-POWER",       "label": "Power",             "values": ["HIGH", "LOW", "QRP"], "default": "LOW" },
+      { "tag": "CATEGORY-TRANSMITTER", "label": "Transmitter (TWO = SO2R)", "values": ["ONE", "TWO"], "default": "ONE" },
+      { "tag": "CATEGORY-STATION",     "label": "Station",           "values": ["FIXED", "PORTABLE", "REMOTE"], "default": "FIXED" },
+      { "tag": "CLUB",                 "label": "Club" }
+    ],
+    "header": { "CATEGORY-MODE": "CW", "CATEGORY-BAND": "ALL" },
+    "qso_template": "{freq:>5} {mode:2} {date} {time} {mycall:13} {exch_s:4} {call:13} {exch_r:16}"
+  }
+}

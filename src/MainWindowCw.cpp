@@ -4,6 +4,7 @@
 #include "CwPanel.h"
 #include "EntryBar.h"
 #include "Keyer.h"
+#include "Lan.h"
 
 #include <QInputDialog>
 #include <QLabel>
@@ -91,6 +92,9 @@ void MainWindow::sendCwText(const QString &name, const QString &message)
     const QString text = m_cw.expandText(message, f);
     if (text.trimmed().isEmpty())
         return;
+    // shared serial numbers (network): the number sent is not used by the other stations
+    if (message.contains('#') && m_rules.exchSentType == "serial" && m_lan)
+        m_lan->sendSerial(m_entry->exchSent().toInt());
     if (m_keyer) {
         m_keyer->sendText(text);
         statusBar()->showMessage(tr("CW %1 ▶ %2").arg(name, text), 4000);

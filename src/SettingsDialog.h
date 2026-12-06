@@ -32,7 +32,7 @@ public:
     void accept() override;
     QVariantMap contestFields() const;   // Contest options tab (empty map if no option)
 
-    enum Tab { ContestTab, StationTab, KeyerTab, MessagesTab, TrxTab, PathsTab, LanguageTab };
+    enum Tab { ContestTab, StationTab, KeyerTab, MessagesTab, TrxTab, NetworkTab, PathsTab, LanguageTab };
 
 private:
     void updateKeyerFields();
@@ -49,13 +49,22 @@ private:
     QPlainTextEdit *m_address;
     QFormLayout *m_keyerForm;
     QComboBox *m_keyerType, *m_keyerSerial, *m_keyLine;
-    QCheckBox *m_useTrxPort, *m_escTxOnly;
+    QCheckBox *m_useTrxPort, *m_escTxOnly, *m_checkUpdates;
     QLineEdit *m_keyerAddress, *m_initHex;
     QSpinBox *m_port, *m_speed, *m_autoCq, *m_weight;
     QDoubleSpinBox *m_dashRatio, *m_elementSpace, *m_letterSpace, *m_wordSpace;
     QPushButton *m_timingDefaults;
     QLabel *m_keyerNote;
     QList<QLineEdit *> m_messages;
+    QCheckBox *m_lanEnabled = nullptr;           // Network tab
+    QLineEdit *m_lanNode = nullptr;
+    QSpinBox *m_lanPort = nullptr;
+    QLineEdit *m_lanPeers = nullptr;
+    QCheckBox *m_srvEnabled = nullptr;           // Network tab: remote server
+    QLineEdit *m_srvHost = nullptr, *m_srvDb = nullptr, *m_srvUser = nullptr, *m_srvPassword = nullptr;
+    QSpinBox *m_srvPort = nullptr;
+    QLabel *m_srvResult = nullptr;
+    QLineEdit *m_greeting = nullptr;            // macro $
 
     QComboBox *m_trxType, *m_rigModel, *m_rigSpeed, *m_rigPort;
     QLineEdit *m_hamlibLib;

@@ -14,9 +14,6 @@ QString rulesRoot()
     candidates << QSettings().value("paths/rules").toString();
     const QString app = QCoreApplication::applicationDirPath();
     candidates << app + "/rules" << app + "/../rules" << app + "/../share/qtlf/rules";
-#ifdef QTLF_DEV_RULES_DIR
-    candidates << QString::fromUtf8(QTLF_DEV_RULES_DIR);
-#endif
     candidates << QDir::currentPath() + "/rules";
     candidates << QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/rules";
 

@@ -2,6 +2,7 @@
 
 #include "Morse.h"
 
+#include <QMap>
 #include <QString>
 #include <QStringList>
 
@@ -10,15 +11,16 @@
 // Message macros (expanded by CwConfig::expand):
 //   %  my call            @  call field ("?" if empty)
 //   #  exchange sent      [  RST sent
-//   ^  speed +2 wpm      ~  speed -2 wpm   (every keyer)
-// Passed through unchanged, sent by the keyer:
+//   +  speed +2 wpm      -  speed -2 wpm   (every keyer; ^ / ~ still accepted as synonyms when sending)
+//   $  greeting (GM, GE, BJR…: the "$" field of Configuration › CW messages / "$" of cw_messages)
+// Prosigns, the same on every keyer (TLF / cwdaemon standard):
 //   * AR   = BT   < SK   ( KN   ! SN   & AS   > BK
-//   + and -: cwdaemon = speed +/- 2 wpm (its own codes); WinKeyer and serial keyer = signs .-.-. -....-
 struct CwConfig
 {
     static constexpr int MessageCount = 14;     // F1..F12, CQ_TU_MSG (13), S&P_TU_MSG (14)
     static constexpr int CqTuMsg = 12;          // index of message 13
     static constexpr int SpTuMsg = 13;          // index of message 14
+    static constexpr int Greeting = 14;         // key of the greeting (macro $) in importMessages
 
     QString keyerType = "cwdaemon";             // "none" | "cwdaemon" | "winkeyer" | "serial"
     // cwdaemon (UDP)
@@ -41,13 +43,17 @@ struct CwConfig
     int autoCqMs = 3000;                        // pause between two auto-CQ calls (500..50000)
     bool escStopsTxOnly = false;                // ESC only stops the CW (TLF ESC_STOPS_TX_ONLY)
     QString myCall;                             // macro %
+    QString greeting;                           // macro $ (INI [cw] greeting), e.g. "GM"
 
     QStringList messages;                       // MessageCount entries
 
     static CwConfig load();
     void save() const;
     static QStringList defaultMessages();
-    static QString messageName(int index);      // "F1", ..., "CQ_TU_MSG", "S&P_TU_MSG"
+    static QString messageName(int index);      // "F1", ..., "CQ_TU_MSG", "S&P_TU_MSG", "$"
+    // replaces the messages given (index -> text, e.g. ContestRules::cwMessages; Greeting = the
+    // text of the macro $); the others stay
+    void importMessages(const QMap<int, QString> &m);
     static QString messageHint(int index);      // "CQ message", ...
 
     struct Fields {

@@ -14,6 +14,10 @@ Rectangle {
 
     SystemPalette { id: pal; colorGroup: SystemPalette.Active }
 
+    // contest rules page (same address as "url" in contest.json); "" hides the link
+    readonly property string rulesUrl: "https://skmc.hu/en/rules.html"
+    readonly property string rulesHost: rulesUrl.replace(/^https?:\/\//, "").split("/")[0].replace(/^www\./, "")
+
     readonly property var s: contest.score || ({})
     readonly property var bands: s.bands || []
 
@@ -25,6 +29,22 @@ Rectangle {
         Text {
             text: (contest.info.shortName || "") + "  ·  " + (contest.info.mycall || "")
             color: pal.windowText; font.bold: true; font.pixelSize: 14
+        }
+        // rules of the contest (the same link in every Score window)
+        Text {
+            Layout.fillWidth: true
+            textFormat: Text.StyledText
+            text: "<a href=\"" + root.rulesUrl + "\">Contest rules (" + root.rulesHost + ")</a>"
+            visible: root.rulesUrl !== ""
+            linkColor: pal.highlight
+            color: pal.windowText
+            elide: Text.ElideRight
+            onLinkActivated: function (link) { Qt.openUrlExternally(link) }
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.NoButton
+                cursorShape: Qt.PointingHandCursor
+            }
         }
 
         GridLayout {

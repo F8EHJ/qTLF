@@ -1,4 +1,5 @@
 #include "BandSummaryWidget.h"
+#include "TableStyle.h"
 
 #include <QFontDatabase>
 #include <QBrush>
@@ -11,6 +12,7 @@ BandSummaryWidget::BandSummaryWidget(const QStringList &bands, QWidget *parent)
     QStringList rows = bands;
     rows << tr("Total");
     setVerticalHeaderLabels(rows);
+    TableStyle::apply(this);
     setEditTriggers(NoEditTriggers);
     setSelectionMode(NoSelection);
     setFocusPolicy(Qt::NoFocus);

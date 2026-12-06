@@ -24,9 +24,13 @@ public:
     bool updateContestFields(int id, const QVariantMap &fields);
 
     QVector<Qso> qsos(int contestId);
-    int insertQso(const Qso &q);
+    int insertQso(const Qso &q);           // a uuid is created if q.uuid is empty
     bool updateQso(const Qso &q);
-    bool deleteQso(int id);
+    bool deleteQso(int id, qint64 updated);   // + tombstone (uuid known as deleted at "updated")
+    // deleted QSOs (LAN): uuid -> time of the deletion
+    bool addTombstone(const QString &uuid, int contestId, qint64 updated);
+    bool removeTombstone(const QString &uuid);
+    QHash<QString, qint64> tombstones(int contestId);
 
     QString lastError() const { return m_error; }
 

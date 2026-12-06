@@ -26,16 +26,16 @@ struct Timing {
 };
 
 // ".-" for 'A'… "" for a character that has no Morse code (it is skipped).
-// Letters, digits, . , ? / = + - ' : ; ( ) " @ and the prosign characters of qTLF:
+// Letters, digits, . , ? / = ' : ; ( ) " @ and the prosign characters (TLF / cwdaemon):
 //   * AR   = BT   < SK   ( KN   ! SN   & AS   > BK
+// (+ and - are speed macros, never sent as signs.)
 QString code(QChar c);
 
-// Speed-change macros understood by every keyer: ^ = +2 wpm, ~ = -2 wpm
-// (cwdaemon: also its own + and -). Returns true for these two characters.
+// Speed-change macros, the same for every keyer (TLF / cwdaemon standard): + = +2 wpm,
+// - = -2 wpm; ^ and ~ are accepted as synonyms (old qTLF messages). Returns true for these.
 bool isSpeedMacro(QChar c, int *delta);
 
-// Sending time of a text in ms. cwdaemonPlusMinus: + and - change the speed (cwdaemon)
-// instead of being sent as signs.
-int durationMs(const QString &text, const Timing &t, bool cwdaemonPlusMinus);
+// Sending time of a text in ms (speed macros included).
+int durationMs(const QString &text, const Timing &t);
 
 }   // namespace Morse

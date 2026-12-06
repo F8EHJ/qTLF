@@ -5,13 +5,18 @@ rem
 rem    deploy-windows.bat                              without the Hamlib DLLs
 rem    deploy-windows.bat C:\hamlib-w64-4.5.5\bin      also copies libhamlib-4.dll & co
 rem
+rem  Remote server (MariaDB): set QTLF_MARIADB_DLL=C:\...\libmariadb.dll first, and build Qt's
+rem  qsqlmysql.dll once (docs\BUILD-WINDOWS.md): windeployqt then copies it to sqldrivers\.
+rem
 rem  Can be started from any console (or by double-click): Qt, the MinGW compiler, CMake
 rem  and Ninja are searched in the PATH, then in the default folders of the Qt installer
 rem  (C:\Qt\6.x\mingw_64, C:\Qt\Tools\mingw*_64, C:\Qt\Tools\CMake_64, C:\Qt\Tools\Ninja).
 rem  Qt is searched in X:\Qt on every drive; other folder:  set QT_ROOT=D:\MyQt  first.
 rem
-rem  Result: build-win\qtlf-deploy\  = qtlf.exe + Qt DLLs + translations + rules\
-rem  (+ Hamlib DLLs). That folder runs on its own: zip it and copy it to any Windows PC.
+rem  Result: build-win\qtlf-deploy\  = qtlf.exe + Qt DLLs + translations (+ Hamlib DLLs).
+rem  That folder runs on its own: zip it and copy it to any Windows PC. The contest folders
+rem  (rules) are not part of qTLF: put them in a "rules" folder next to qtlf.exe, or choose
+rem  their folder in Configuration > Paths.
 rem ---------------------------------------------------------------------------
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
@@ -99,6 +104,8 @@ echo Compiler : %MINGW%\g++.exe
 echo CMake    : %CMAKEBIN%\cmake.exe
 if defined NINJABIN (echo Generator: Ninja ^(!NINJABIN!^)) else (echo Generator: MinGW Makefiles)
 if defined HAMLIB_BIN (echo Hamlib   : !HAMLIB_BIN!) else (echo Hamlib   : not copied ^(no argument^))
+if defined QTLF_MARIADB_DLL (echo MariaDB  : !QTLF_MARIADB_DLL!) else (echo MariaDB  : libmariadb.dll not copied ^(remote server off^))
+if not exist "%QTPREFIX%\plugins\sqldrivers\qsqlmysql.dll" echo           ^(no qsqlmysql.dll in Qt: remote server unavailable, see docs\BUILD-WINDOWS.md^)
 echo.
 
 rem ---- a previous failed attempt (other generator / compiler) would block CMake: start clean
@@ -108,7 +115,7 @@ echo [1/3] Configure ...
 cmake -S . -B build-win %GEN% -DCMAKE_BUILD_TYPE=Release ^
       "-DCMAKE_PREFIX_PATH=%QTPREFIX%" ^
       "-DCMAKE_C_COMPILER=%MINGW%\gcc.exe" "-DCMAKE_CXX_COMPILER=%MINGW%\g++.exe" ^
-      "-DQTLF_HAMLIB_BIN=%HAMLIB_BIN%"
+      "-DQTLF_HAMLIB_BIN=%HAMLIB_BIN%" "-DQTLF_MARIADB_DLL=%QTLF_MARIADB_DLL%"
 if errorlevel 1 (
     echo.
     echo ERROR in step 1 ^(configure^): read the CMake messages above.
@@ -137,6 +144,7 @@ echo.
 echo Done: %~dp0build-win\qtlf-deploy\qtlf.exe
 if not defined HAMLIB_BIN echo ^(no Hamlib DLLs copied: TRX control needs libhamlib-4.dll next to qtlf.exe^)
 echo Zip the folder build-win\qtlf-deploy to distribute qTLF.
+echo Contest folders: add a "rules" folder next to qtlf.exe ^(or Configuration ^> Paths^).
 endlocal
 pause
 exit /b 0

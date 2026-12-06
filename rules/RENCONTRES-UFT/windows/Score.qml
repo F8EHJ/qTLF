@@ -10,9 +10,13 @@ Rectangle {
     implicitHeight: 400
     SystemPalette { id: pal; colorGroup: SystemPalette.Active }
 
+    // contest rules page (same address as "url" in contest.json); "" hides the link
+    readonly property string rulesUrl: "https://www.uft.net/activites-et-concours/rencontres-uft/"
+    readonly property string rulesHost: rulesUrl.replace(/^https?:\/\//, "").split("/")[0].replace(/^www\./, "")
+
     readonly property var s: contest.score || ({})
     readonly property var bands: s.bands || []
-    readonly property var head: ["Band", "QSOs", "Points", "Mults"]
+    readonly property var head: ["Bande", "QSOs", "Points", "Mults"]
 
     function contText(list, counts) {
         if (!list || list.length === 0) return "—"
@@ -39,6 +43,22 @@ Rectangle {
                 text: (contest.info.shortName || "") + " · " + (contest.info.mycall || "")
                       + (contest.myCty && contest.myCty.valid ? " (" + contest.myCty.cont + ")" : "")
                 color: pal.windowText; font.bold: true; font.pixelSize: 14
+            }
+            // rules of the contest (the same link in every Score window)
+            Text {
+                Layout.fillWidth: true
+                textFormat: Text.StyledText
+                text: "<a href=\"" + root.rulesUrl + "\">Contest rules (" + root.rulesHost + ")</a>"
+            visible: root.rulesUrl !== ""
+                linkColor: pal.highlight
+                color: pal.windowText
+                elide: Text.ElideRight
+                onLinkActivated: function (link) { Qt.openUrlExternally(link) }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.NoButton
+                    cursorShape: Qt.PointingHandCursor
+                }
             }
 
             // ---- per band: QSOs (valid), points, multipliers
@@ -78,7 +98,7 @@ Rectangle {
             Rectangle { Layout.fillWidth: true; height: 1; color: pal.mid }
 
             // ---- final score
-            Text { text: "Final score"; color: pal.windowText; font.pixelSize: 13 }
+            Text { text: "Score final"; color: pal.windowText; font.pixelSize: 13 }
             Text {
                 text: (root.s.total || 0).toLocaleString(Qt.locale("en_US"), "f", 0)
                 color: pal.highlight; font.pixelSize: 30; font.bold: true; font.family: "monospace"
@@ -86,14 +106,14 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: (root.s.points || 0) + " points × " + (root.s.multipliers || 0) + " multipliers"
+                text: (root.s.points || 0) + " points × " + (root.s.multipliers || 0) + " multiplicateurs"
                 color: pal.windowText; opacity: 0.7; font.pixelSize: 12
             }
 
             Rectangle { Layout.fillWidth: true; height: 1; color: pal.mid }
 
             // ---- continents contacted, per band and total
-            Text { text: "Continents contacted"; color: pal.windowText; font.bold: true; font.pixelSize: 13 }
+            Text { text: "Continents contactés"; color: pal.windowText; font.bold: true; font.pixelSize: 13 }
             Repeater {
                 model: root.bands
                 Text {

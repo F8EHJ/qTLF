@@ -9,7 +9,7 @@ QStringList CwConfig::defaultMessages()
     return {
         "CQ de % TEST",         // F1  CQ
         "@ de %",               // F2  S&P call
-        "@ ^^5NN~~#",           // F3  exchange (^ / ~ = speed +/- 2 wpm)
+        "@ ++5NN--#",           // F3  exchange (+ / - = speed +/- 2 wpm, TLF standard)
         "TU 73 %",              // F4  TU
         "@",                    // F5  his call
         "%",                    // F6  my call
@@ -18,7 +18,7 @@ QStringList CwConfig::defaultMessages()
         "",                     // F9
         "QRZ?",                 // F10
         "QRZ?",                 // F11
-        "^^^TEST %~~~",         // F12 auto-CQ
+        "+++TEST %---",         // F12 auto-CQ
         "TU %",                 // 13 CQ_TU_MSG
         "TU 5NN #",             // 14 S&P_TU_MSG
     };
@@ -28,6 +28,7 @@ QString CwConfig::messageName(int i)
 {
     if (i == CqTuMsg) return "CQ_TU_MSG";
     if (i == SpTuMsg) return "S&P_TU_MSG";
+    if (i == Greeting) return "$";
     return QString("F%1").arg(i + 1);
 }
 
@@ -72,12 +73,9 @@ CwConfig CwConfig::load()
 
     const QStringList def = defaultMessages();
     s.beginGroup("cw");
-    // defaults of qTLF <= 0.9.3 used cwdaemon's + / - for the speed: replaced by ^ / ~
-    static const QHash<QString, QString> oldDefaults = {{"@ ++5NN--#", def[2]}, {"+++TEST %---", def[11]}};
-    for (int i = 0; i < MessageCount; ++i) {
-        const QString m = s.value(QString("message%1").arg(i + 1), def[i]).toString();
-        c.messages << oldDefaults.value(m, m);
-    }
+    for (int i = 0; i < MessageCount; ++i)
+        c.messages << s.value(QString("message%1").arg(i + 1), def[i]).toString();
+    c.greeting = s.value("greeting").toString();
     s.endGroup();
     return c;
 }
@@ -106,6 +104,7 @@ void CwConfig::save() const
     s.beginGroup("cw");
     for (int i = 0; i < MessageCount && i < messages.size(); ++i)
         s.setValue(QString("message%1").arg(i + 1), messages[i]);
+    s.setValue("greeting", greeting);
     s.endGroup();
 }
 
@@ -119,6 +118,7 @@ QString CwConfig::expandText(const QString &msg, const Fields &f) const
         case '@': out += f.call.isEmpty() ? QStringLiteral("?") : f.call; break;
         case '#': out += f.exchSent; break;
         case '[': out += f.rstSent; break;
+        case '$': out += greeting; break;
         default: out += ch; break;
         }
     }
@@ -146,5 +146,17 @@ Morse::Timing CwConfig::timing(int wpm) const
 
 int CwConfig::durationMs(const QString &text, int wpm) const
 {
-    return Morse::durationMs(text, timing(wpm), keyerType == "cwdaemon");
+    return Morse::durationMs(text, timing(wpm));
+}
+
+void CwConfig::importMessages(const QMap<int, QString> &m)
+{
+    while (messages.size() < MessageCount)
+        messages << QString();
+    for (auto it = m.cbegin(); it != m.cend(); ++it) {
+        if (it.key() >= 0 && it.key() < MessageCount)
+            messages[it.key()] = it.value();
+        else if (it.key() == Greeting)
+            greeting = it.value();
+    }
 }

@@ -2,10 +2,11 @@
 # ---------------------------------------------------------------------------
 #  qTLF — remove everything to start again from a clean state (Linux).
 #
-#    ./uninstall-linux.sh           remove the program, menu entry, icons, installed contests,
-#                                   downloaded data files and the build folder.
-#                                   KEEPS your configuration (qTLF.ini) and your logs (database).
-#    ./uninstall-linux.sh --all     also removes the configuration and the database.
+#    ./uninstall-linux.sh           remove the program, menu entry, icons and the build folder.
+#                                   KEEPS your configuration (qTLF.ini), your logs (database) and
+#                                   your contest folders (rules: they are not part of qTLF).
+#    ./uninstall-linux.sh --all     also removes the configuration, the database and the contest
+#                                   folders of ~/.local/share/qtlf and ~/.local/share/qTLF.
 #                                   The database is first copied to ~/qtlf-backup-<date>.sqlite
 #    ./uninstall-linux.sh --prefix /usr/local   if qTLF was installed with that prefix (sudo)
 #    ./uninstall-linux.sh --yes     do not ask for confirmation
@@ -35,16 +36,14 @@ DATA="${XDG_DATA_HOME:-$HOME/.local/share}/qTLF"
 TARGETS=(
     "$PREFIX/bin/qtlf"
     "$PREFIX/bin/qtlf-udpmon"                           # test tool of older versions
-    "$PREFIX/share/qtlf"                                # installed contests + rules-backup
     "$PREFIX/share/applications/qtlf.desktop"
 )
 for s in 16 24 32 48 64 128 256 512; do
     TARGETS+=("$PREFIX/share/icons/hicolor/${s}x${s}/apps/qtlf.png")
 done
-TARGETS+=("$DATA/qTLF/rules")                           # data files downloaded from the network
 [ -d "$SRC/build" ] && TARGETS+=("$SRC/build")          # build folder of this source tree
 if [ "$ALL" = 1 ]; then
-    TARGETS+=("$CFG" "$DATA")
+    TARGETS+=("$CFG" "$DATA" "$PREFIX/share/qtlf")       # + contests (rules) and downloaded data files
 fi
 
 echo "qTLF clean-up — these will be deleted:"
@@ -54,7 +53,7 @@ for t in "${TARGETS[@]}"; do
 done
 if [ "$found" = 0 ]; then echo "  (nothing found — already clean)"; exit 0; fi
 if [ "$ALL" = 0 ]; then
-    echo "Kept: configuration $CFG/qTLF.ini and logs $DATA/qTLF/qtlf.sqlite  (use --all to remove them too)"
+    echo "Kept: configuration $CFG/qTLF.ini, logs $DATA/qTLF/qtlf.sqlite and contest folders (use --all to remove them too)"
 fi
 
 if [ "$YES" = 0 ]; then

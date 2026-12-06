@@ -15,7 +15,10 @@ Rectangle {
 
     SystemPalette { id: pal; colorGroup: SystemPalette.Active }
 
+    // contest rules page (same address as "url" in contest.json); "" hides the link
     readonly property string rulesUrl: "https://cqww.com/rules/"
+    readonly property string rulesHost: rulesUrl.replace(/^https?:\/\//, "").split("/")[0].replace(/^www\./, "")
+
     readonly property var s: contest.score || ({})
     readonly property var info: contest.info || ({})
     readonly property var ci: contest.callInfo || ({})
@@ -83,10 +86,12 @@ Rectangle {
             font.pixelSize: 16
             wrapMode: Text.WordWrap
         }
+        // rules of the contest (the same link in every Score window)
         Text {
             Layout.fillWidth: true
             textFormat: Text.StyledText
-            text: "<a href=\"" + root.rulesUrl + "\">Contest rules (cqww.com)</a>"
+            text: "<a href=\"" + root.rulesUrl + "\">Contest rules (" + root.rulesHost + ")</a>"
+            visible: root.rulesUrl !== ""
             linkColor: pal.highlight
             color: pal.windowText
             elide: Text.ElideRight

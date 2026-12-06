@@ -4,6 +4,7 @@
 #include "ContestRules.h"
 #include "CtyDat.h"
 #include "CwConfig.h"
+#include "UpdateCheck.h"
 #include "TrxConfig.h"
 #include "EntryBar.h"
 #include "QsoChecks.h"
@@ -19,7 +20,10 @@ class Database;
 class CwPanel;
 class Keyer;
 class Trx;
+class Lan;
 class LogFilterProxy;
+class NetworkPanel;
+class RemoteSync;
 class QDockWidget;
 class QLabel;
 class QLineEdit;
@@ -97,6 +101,13 @@ private:
     void editCwMessage(int index);
     void editAutoCqDelay();
 
+    // ---- network between stations (MainWindowLan.cpp)
+    void setupLan();
+    void applyLanConfig();      // (re)starts the network from the INI configuration
+    void updateLanState();      // status bar label + Network window header
+    void flushLanIncoming();    // applies the QSOs received (in batches: one rescoring)
+    void sendChat(const QString &text);
+
     Database *m_db;
     ContestInfo m_contest;
     ContestRules m_rules;
@@ -129,7 +140,22 @@ private:
     TrxConfig m_trxCfg;
     Trx *m_trx = nullptr;
     QLabel *m_trxLabel = nullptr;
-    QLabel *m_ctyLabel = nullptr;     // "cty.dat missing" while the country file is not loaded
+    QLabel *m_ctyLabel = nullptr;
+    QLabel *m_updateLabel = nullptr;  // "qTLF x.y.z available" (UpdateCheck)
+    UpdateCheck *m_updates = nullptr;
+    void onUpdateCheck(bool manual, UpdateCheck::Status status, const QString &version, const QUrl &page,
+                       const QString &error);     // "cty.dat missing" while the country file is not loaded
+
+    Lan *m_lan = nullptr;
+    RemoteSync *m_server = nullptr;             // remote server (MariaDB), MainWindowLan.cpp
+    QLabel *m_serverLabel = nullptr;
+    NetworkPanel *m_netPanel = nullptr;
+    QDockWidget *m_netDock = nullptr;
+    QLabel *m_lanLabel = nullptr;
+    QString m_lanError;
+    QList<Qso> m_lanQsoIn;                          // received, not applied yet
+    QList<QPair<QString, qint64>> m_lanDelIn;
+    bool m_lanFlushPending = false;
 
     QsoChecks::BandRun m_bandRun;
     QLabel *m_bandLockLabel = nullptr;

@@ -35,6 +35,10 @@ struct Qso
     QString exchRcvd;
     bool tagged = false;
     QString comment;
+    // network (LAN): the same QSO on every station
+    QString uuid;         // unique id, created by the station that logged the QSO
+    QString node;         // name of the station that logged it ("" = this PC, LAN never used)
+    qint64 updated = 0;   // last change, ms since epoch UTC (the newest change wins)
 };
 
 inline QVariantMap qsoToVariant(const Qso &q, const QString &status = QString())
@@ -54,6 +58,7 @@ inline QVariantMap qsoToVariant(const Qso &q, const QString &status = QString())
     m["exch_r"] = q.exchRcvd;
     m["tagged"] = q.tagged;
     m["comment"] = q.comment;
+    m["station"] = q.node;       // station (LAN node) that logged the QSO, "" if unknown
     if (!status.isNull())
         m["status"] = status;
     return m;

@@ -17,9 +17,9 @@ QString code(QChar c)
             {"0", "-----"}, {"1", ".----"}, {"2", "..---"}, {"3", "...--"}, {"4", "....-"},
             {"5", "....."}, {"6", "-...."}, {"7", "--..."}, {"8", "---.."}, {"9", "----."},
             {".", ".-.-.-"}, {",", "--..--"}, {"?", "..--.."}, {"/", "-..-."}, {"=", "-...-"},
-            {"+", ".-.-."}, {"-", "-....-"}, {"'", ".----."}, {":", "---..."}, {";", "-.-.-."},
+            {"'", ".----."}, {":", "---..."}, {";", "-.-.-."},
             {"(", "-.--."}, {")", "-.--.-"}, {"\"", ".-..-."}, {"@", ".--.-."}, {"_", "..--.-"},
-            // prosigns (same characters as cwdaemon)
+            // prosigns (same characters as TLF / cwdaemon)
             {"*", ".-.-."}, {"<", "...-.-"}, {"!", "...-."}, {"&", ".-..."}, {">", "-...-.-"},
         };
         for (auto &e : t)
@@ -34,19 +34,18 @@ QString code(QChar c)
 
 bool isSpeedMacro(QChar c, int *delta)
 {
-    if (c == '^') { if (delta) *delta = 2; return true; }
-    if (c == '~') { if (delta) *delta = -2; return true; }
+    if (c == '+' || c == '^') { if (delta) *delta = 2; return true; }
+    if (c == '-' || c == '~') { if (delta) *delta = -2; return true; }
     return false;
 }
 
-int durationMs(const QString &text, const Timing &t0, bool cwdaemonPlusMinus)
+int durationMs(const QString &text, const Timing &t0)
 {
     Timing t = t0;
     double ms = 0;
     for (const QChar c : text) {
         int d = 0;
-        if (isSpeedMacro(c, &d) || (cwdaemonPlusMinus && (c == '+' || c == '-'))) {
-            if (!d) d = c == '+' ? 2 : -2;
+        if (isSpeedMacro(c, &d)) {
             t.wpm = qBound(4, t.wpm + d, 60);
             continue;
         }

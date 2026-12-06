@@ -58,8 +58,13 @@ A contest logger for radio amateurs, written in Qt 6 / C++, inspired by
   (LoTW, QRZ.com, Log4OM…): CALL, QSO_DATE, TIME_ON, BAND, FREQ, MODE/SUBMODE, RST, STX/SRX (serial) or
   STX_STRING/SRX_STRING, CONTEST_ID, STATION_CALLSIGN, MY_GRIDSQUARE, COMMENT, and the qTLF status as
   APP_QTLF_STATUS.
+* **New version check** at start-up (GitHub releases, at most once a day, can be switched off in
+  *Configuration › Paths*) and *Help › Check for updates…*: the status bar shows *qTLF x.y.z
+  available*, with a link to the download page. Nothing is installed automatically.
 * **Languages**: English (default), French (fr), Italian (it), German (de), Spanish (es); Configuration › Language. Only the user interface is
   translated (rules, QML windows and status codes stay in English). See docs/TRANSLATING.md to add one.
+* **Network between stations** (multi-operator, spectator PC in another room), in the manner of
+  TLF's LAN mode — see *Network* below.
 * **SQLite** global database (all contests in one file), portable SQL ready for a remote server later.
 
 ## Installation
@@ -104,8 +109,9 @@ cmake --install build
 
 Where things are:
 
-* **Rules**: first existing of `$QTLF_RULES`, Configuration › Paths › Rules folder, `<exe>/rules`, `<exe>/../share/qtlf/rules`,
-  the source tree's `rules/` (development builds), `./rules`.
+* **Rules** (contest folders, **not part of qTLF**, installed separately): first existing of
+  `$QTLF_RULES`, Configuration › Paths › Rules folder, `<exe>/rules`, `<exe>/../rules`,
+  `<exe>/../share/qtlf/rules` (Linux: `~/.local/share/qtlf/rules`), `./rules`.
 * **Configuration**: one INI file — Linux/macOS `~/.config/qTLF/qTLF.ini`, Windows `%APPDATA%\qTLF\qTLF.ini`
   (path shown in Configuration and Help › About). TRX control example:
   ```ini
@@ -181,13 +187,23 @@ When auto-CQ stops (F12 again or a click on it, ESC, first character typed in an
 ENTER, another F key) the CW being sent is stopped too.
 
 Configuration › CW messages (or right-click a key): F1–F12, CQ_TU_MSG (13) and S&P_TU_MSG (14).
+A contest may provide its own messages (`cw_messages` in contest.json): they are imported only on
+request — box *Import the CW messages of this contest* when creating it, or *Configuration › CW
+messages › Import the messages of the contest…* (contest.json read again). Ctrl+R never imports them.
 
-| Macro | | Sent as is | |
+The macros are those of TLF / cwdaemon, with the same meaning on the three keyers (cwdaemon,
+WinKeyer, serial port): a message written for TLF works as is.
+
+| Macro | | Prosign / command | |
 |---|---|---|---|
 | `%` | my call (Configuration › Station) | `*` `=` `<` `(` | AR BT SK KN |
 | `@` | call field (`?` if empty) | `!` `&` `>` | SN AS BK |
-| `#` | exchange sent | `^` / `~` | speed +2 / −2 WPM (every keyer) |
-| `[` | RST sent | `+` / `-` | cwdaemon: speed +2 / −2 WPM; WinKeyer and serial: signs `.-.-.` `-....-` |
+| `#` | exchange sent | `+` / `-` | speed +2 / −2 WPM |
+| `[` | RST sent | | |
+| `$` | greeting: field *$ Greeting* of Configuration › CW messages (GM, GE, BJR…), or `"$"` of `cw_messages` | | |
+
+`-` being the speed, the hyphen cannot be sent (as in TLF): use `/`. The old speed macros `^` / `~`
+of qTLF still change the speed when sending (the text of the messages is not modified).
 
 ENTER sequence:
 
@@ -214,20 +230,58 @@ cwdaemon: without a radio, capture what qTLF sends with Wireshark (Windows: with
 Serial keyer: put a LED + 1 kΩ resistor between DTR (pin 4 of a DB9) and GND (pin 5), or listen to the
 rig's side tone with the TX off (*BK-IN* OFF).
 
+## Network (several stations)
+
+Several qTLF on the local network share the log, without any server: each station keeps a complete
+log, and the stations send each other small UDP messages, like TLF in LAN mode.
+
+* **Configuration › Network…** (or the *Network* tab of the configuration): tick *Connect this qTLF…*, give each PC its own **station name**
+  (RUN, MULT, SPECTATOR…). The UDP port (7373) is the same everywhere. *Other stations* stays empty
+  (broadcast on the local network) unless broadcasts do not pass (Wi-Fi isolation, VPN): then list
+  the IP addresses of the other PCs (`192.168.1.12 192.168.1.13:7374`).
+* **Every station opens the same contest**: same rules, same date, same callsign (create it once on
+  each PC). The PC clocks must be right (NTP: see docs/REMOTE-SERVER.md §7).
+* What is shared:
+  * the **QSOs**: logged, edited and deleted, at once on every station. Dupes, score, multipliers and
+    QML windows (Rate…) take all of them into account. The log has a *Station* column
+    (search `station:RUN`);
+  * the **serial numbers** (shared counter): a number sent in CW (`#`) or logged is not given again
+    by another station;
+  * each station's **frequency, band, CQ / S&P and number of QSOs** (window *Windows › Network*,
+    Ctrl+Shift+N); the station name is dark green while the link is OK, red when the station is
+    not heard any more (35 s);
+  * a **chat** between operators (Network window, or `:msg text` in the Call field).
+* **Catching up**: a station that starts late, or missed messages, gets the missing QSOs (and
+  deletions) by itself: every station announces a fingerprint of its log every 10 s, and stations
+  whose logs differ exchange them.
+* **Spectator PC**: simply a qTLF on which nobody logs — its score and windows follow live.
+* Status bar: *LAN RUN: 2 other stations* (click = Network window).
+
+### Remote server (MariaDB / MySQL)
+
+A MariaDB server (e.g. the *MariaDB 10* package of a Synology NAS) can keep and share the QSOs
+of every station, with or without the local network above (a PC in another place: through a VPN).
+
+* **Setting up the server** (Synology NAS step by step, MariaDB on Linux, troubleshooting, how
+  stations and server exchange the QSOs, time of the PCs):
+  **[docs/REMOTE-SERVER.md](docs/REMOTE-SERVER.md)**. On a Synology, MariaDB 10 usually uses
+  port **3307**.
+* **Configuration › Network… › Remote server**: server address, port, database, user, password;
+  *Test connection*. qTLF creates its tables itself; the database and the user must exist.
+* The log of each PC stays its local SQLite database: **logging never waits for the server**. Each
+  QSO logged, edited or deleted is copied to the server at once; every 5 s each station reads the
+  changes of the others; when the server comes back (or every minute) the two logs are compared and
+  each side gets what it missed.
+* Status bar: *Server 192.168.1.10: OK* (green) or *unreachable* (red, retried every 15 s).
+* Needs Qt's MariaDB driver: Linux `libqt6sql6-mysql`; Windows `qsqlmysql.dll` + `libmariadb.dll`
+  (see docs/BUILD-WINDOWS.md §6). The password is stored in qTLF.ini: give this user rights on this
+  database only, from the local network only, and never open the MariaDB port on the Internet.
+
 ## Writing a contest
 
-See **[docs/RULES.md](docs/RULES.md)**. Four examples are included:
-
-* `rules/SKM` — Silent Key Memorial Contest (<https://skmc.hu/en/rules.html>): CW, 80/40 m, exchange
-  RST + a Silent Key callsign; 1 point per valid QSO (the received exchange must be a callsign),
-  multipliers = different SK callsigns per band, final score = points × multipliers.
-* `rules/CQWW-CW` — CQ WW DX Contest CW (48 h, Saturday–Sunday): exchange RST + CQ zone (pre-filled
-  from cty.dat), points 3 / 2 / 1 / 0 by continent and country, multipliers = zones + DXCC/WAE countries
-  per band, single-band entries, CLASSIC overlay operating time; Score, CQ Zones (map) and Rate windows.
-* `rules/GENERIC` — template with serial numbers and a rate window.
-* `rules/RENCONTRES-UFT` — Rencontres UFT (CW, 3 periods): exchange = UFT member number or NM,
-  points by member / non-member and same continent / DX (cty.dat, downloaded automatically),
-  multipliers = members per band, member list `UFT_mini_2021.csv` (name and type shown while typing).
+See **[docs/RULES.md](docs/RULES.md)**. The contest folders are **not part of qTLF**: they are
+distributed separately (one folder per contest) and copied into the rules folder (see *Where things
+are* above). qTLF neither installs nor replaces them, so an update of qTLF never touches them.
 
 ## Create a contest folder with an AI
 
@@ -258,17 +312,16 @@ An AI (Claude, ChatGPT…) can write it from the official rules with the prompt
    ```
    Where is `rules/`? The *New contest* page of the start-up dialog shows it
    (*Rules folder: …*). Linux: `~/.local/share/qtlf/rules/`. Windows portable folder:
-   `rules\` next to `qtlf.exe` — when you unzip a new version, copy your own contest folders
+   `rules\` next to `qtlf.exe` — when you unzip a new version, copy your contest folders
    into its `rules\`, or keep them in a folder of yours selected in
-   *Configuration › Paths… › Rules folder*.
+   *Configuration › Paths… › Rules folder* (simplest: nothing to copy at each update).
 4. Start qTLF (or *Contest › Open / new contest*): the new contest is in the list. If
    `contest.json` has an error, qTLF says which line; give the message back to the AI.
 5. Test with the 5–10 QSOs the AI gave at the end of its answer: the statuses and the score
    must be the expected ones. After editing `scoring.js` or a `.qml` file, **Ctrl+R** reloads
    them without restarting.
 
-The format is described in detail in **[docs/RULES.md](docs/RULES.md)**; the three shipped
-contests are good examples.
+The format is described in detail in **[docs/RULES.md](docs/RULES.md)**.
 
 ## Icon
 
@@ -320,11 +373,16 @@ src/CwPanel.*              CQ/S&P, speed, F1–F12 keys
 src/MainWindowCw.cpp       ENTER sequence, auto-CQ, ESC, speed
 src/AboutDialog.*          Help › About
 src/RemoteFiles.*          download of data files that have a url (GitHub raw…)
+src/Lan.*                  network between stations (UDP, JSON messages, catch-up)
+src/NetworkPanel.*         Network window (stations, chat)
+src/MainWindowLan.cpp      network glue of the main window
+src/RemoteSync.*           remote server (MariaDB / MySQL, own thread): journal and catch-up
+src/TableStyle.*           same look for every table on Windows and Linux (Fusion, light-blue selection)
 resources/                 icons, Qt resources, Windows .rc, Linux .desktop
 docs/AI-PROMPT-CONTEST.txt prompt to create a contest folder with an AI
 ```
 
 ## Roadmap ideas
 
-Remote database (QPSQL / QMYSQL driver), CW keyboard mode, other TRX backends (OmniRig, Flrig),
-band map / DX cluster, network multi-op.
+CW keyboard mode, other TRX backends (OmniRig, Flrig), band map / DX cluster, multi-operator /
+multi-transmitter (Cabrillo transmitter id, band change per station).

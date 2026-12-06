@@ -25,7 +25,7 @@ Debian / Ubuntu / Linux Mint / Raspberry Pi OS (bookworm):
 ```sh
 sudo apt update
 sudo apt install build-essential cmake libhamlib-utils qt6-l10n-tools qt6-tools-dev \
-     qt6-base-dev qt6-declarative-dev libqt6sql6-sqlite \
+     qt6-base-dev qt6-declarative-dev libqt6sql6-sqlite libqt6sql6-mysql \
      qml6-module-qtquick qml6-module-qtquick-layouts \
      qml6-module-qtquick-window qml6-module-qtqml-workerscript
 ```
@@ -34,9 +34,13 @@ Other distributions (package names may vary slightly):
 
 | Distribution | Command |
 |---|---|
-| Fedora | `sudo dnf install gcc-c++ make cmake hamlib qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel` |
-| Arch / Manjaro | `sudo pacman -S --needed base-devel cmake hamlib qt6-base qt6-declarative qt6-tools` |
-| openSUSE | `sudo zypper install gcc-c++ make cmake hamlib qt6-base-devel qt6-declarative-devel qt6-sql-sqlite qt6-tools-linguist` |
+| Fedora | `sudo dnf install gcc-c++ make cmake hamlib qt6-qtbase-devel qt6-qtbase-mysql qt6-qtdeclarative-devel qt6-qttools-devel` |
+| Arch / Manjaro | `sudo pacman -S --needed base-devel cmake hamlib qt6-base qt6-declarative qt6-tools mariadb-libs` |
+| openSUSE | `sudo zypper install gcc-c++ make cmake hamlib qt6-base-devel qt6-declarative-devel qt6-sql-sqlite qt6-sql-mysql qt6-tools-linguist` |
+
+`libqt6sql6-mysql` (Fedora `qt6-qtbase-mysql`, openSUSE `qt6-sql-mysql`) is Qt's MariaDB / MySQL
+driver, only needed at run time for the **remote server** (Configuration › Network); without it
+qTLF works, the remote server says the driver is missing.
 
 `qt6-l10n-tools` + `qt6-tools-dev` (Qt Linguist tools) build the translations of the user interface
 (French…) into the program; without them CMake prints a warning and qTLF is in English only.
@@ -57,8 +61,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.lo
 cmake --build build -j"$(nproc)"
 ```
 
-You can already run it from the source folder: `./build/qtlf`
-(it then uses the contests of `qTLF/rules/`).
+You can already run it from the source folder: `./build/qtlf`.
 
 ### 3. Install
 
@@ -71,7 +74,6 @@ Installs, under `~/.local`:
 | File | |
 |---|---|
 | `bin/qtlf` | the logger |
-| `share/qtlf/rules/` | contest definitions. A contest shipped with qTLF (SKM, GENERIC, RENCONTRES-UFT…) is **replaced as a whole** when the new version differs — the old folder is moved to `share/qtlf/rules-backup/<ID>-<date>` (old and new files are never mixed). Your own contest folders are never touched. |
 | `share/applications/qtlf.desktop` | menu entry "qTLF" |
 | `share/icons/hicolor/*/apps/qtlf.png` | icon |
 
@@ -79,8 +81,11 @@ Start with `~/.local/bin/qtlf` (or `qtlf` if `~/.local/bin` is in your `PATH` �
 Ubuntu after a new login), or from the desktop menu.
 
 System-wide instead: `-DCMAKE_INSTALL_PREFIX=/usr/local` at step 2 and `sudo cmake --install build`.
-The contests are then in `/usr/local/share/qtlf/rules` (root-owned): downloaded data files go to
-`~/.local/share/qTLF/qTLF/rules/` automatically.
+
+**The contest folders (rules) are not part of qTLF** and are not installed with it. Copy them
+(one folder per contest: `contest.json`, `scoring.js`, `windows/`…) into
+`~/.local/share/qtlf/rules/`, or choose their folder in *Configuration › Paths › Rules folder*.
+If the rules folder is not writable, downloaded data files go to `~/.local/share/qTLF/qTLF/rules/`.
 
 ### 4. Update to a new version
 
@@ -89,8 +94,8 @@ cd qTLF            # new sources
 ./build-linux.sh --clean
 ```
 
-Your log database, configuration and own contests are kept; the contests shipped with qTLF are
-updated (previous copies in `~/.local/share/qtlf/rules-backup/`).
+Your log database, configuration and contest folders are kept (qTLF never installs or replaces
+contest folders).
 
 ## Where qTLF keeps its files
 
@@ -98,7 +103,7 @@ updated (previous copies in `~/.local/share/qtlf/rules-backup/`).
 |---|---|
 | Configuration (station, keyer, CW messages, TRX) | `~/.config/qTLF/qTLF.ini` |
 | Log database (all contests) | `~/.local/share/qTLF/qTLF/qtlf.sqlite` |
-| Contests | `~/.local/share/qtlf/rules/` (installed) or `qTLF/rules/` (run from `build/`) |
+| Contests (not part of qTLF) | `~/.local/share/qtlf/rules/`, or the folder of Configuration › Paths |
 | Data files downloaded from the network | `~/.local/share/qTLF/qTLF/rules/<ID>/` |
 
 The paths can be changed in Configuration › Paths; `QTLF_RULES=/path/to/rules qtlf` forces the

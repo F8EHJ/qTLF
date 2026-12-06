@@ -1,7 +1,12 @@
 #include "MainWindow.h"
+#include "TableStyle.h"
 #include "Translations.h"
+#include "UpdateCheck.h"
 
 #include "AboutDialog.h"
+#include "Lan.h"
+#include "NetworkPanel.h"
+#include "RemoteSync.h"
 #include "BandSummaryWidget.h"
 #include "CwPanel.h"
 #include "Adif.h"
@@ -27,6 +32,7 @@
 #include <QFileInfo>
 #include <QFileDialog>
 #include <QHBoxLayout>
+#include <QDesktopServices>
 #include <QScrollBar>
 #include <QScrollArea>
 #include <QHeaderView>
@@ -124,6 +130,7 @@ MainWindow::MainWindow(Database *db, const ContestInfo &contest, const ContestRu
 
     m_view = new QTableView(central);
     m_view->setModel(m_proxy);
+    TableStyle::apply(m_view);                    // same look on Windows and Linux
     m_view->setSortingEnabled(true);
     m_view->sortByColumn(QsoLogModel::ColDate, Qt::AscendingOrder);
     m_view->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -137,7 +144,7 @@ MainWindow::MainWindow(Database *db, const ContestInfo &contest, const ContestRu
     m_view->horizontalHeader()->setStretchLastSection(false);
     m_view->horizontalHeader()->setSectionResizeMode(QsoLogModel::ColComment, QHeaderView::Stretch);
     m_view->setContextMenuPolicy(Qt::CustomContextMenu);
-    const int widths[] = {48, 92, 60, 52, 72, 52, 120, 56, 56, 110, 110, 130, 40, 200, 32};
+    const int widths[] = {48, 92, 60, 52, 72, 52, 120, 56, 56, 110, 110, 130, 40, 200, 70, 32};
     // at least the width of the (translated) column title
     const QFontMetrics hfm(m_view->horizontalHeader()->font());
     for (int c = 0; c < QsoLogModel::ColCount; ++c)
@@ -184,6 +191,15 @@ MainWindow::MainWindow(Database *db, const ContestInfo &contest, const ContestRu
     m_ctyLabel->setTextFormat(Qt::RichText);
     connect(m_ctyLabel, &QLabel::linkActivated, this, [this] { updateRemoteFiles(true); });
     statusBar()->addPermanentWidget(m_ctyLabel);
+    // "qTLF x.y.z available" (GitHub release newer than this program), click = release page
+    m_updateLabel = new QLabel(this);
+    m_updateLabel->hide();
+    m_updateLabel->setTextFormat(Qt::RichText);
+    m_updateLabel->setOpenExternalLinks(true);
+    statusBar()->addPermanentWidget(m_updateLabel);
+    m_updates = new UpdateCheck(this);
+    connect(m_updates, &UpdateCheck::finished, this, &MainWindow::onUpdateCheck);
+    QTimer::singleShot(3000, m_updates, &UpdateCheck::checkIfDue);     // after the start, in the background
     m_bandLockLabel->hide();
     statusBar()->addPermanentWidget(m_bandLockLabel);
     statusBar()->addPermanentWidget(m_trxLabel);
@@ -219,6 +235,9 @@ MainWindow::MainWindow(Database *db, const ContestInfo &contest, const ContestRu
 
     setupCw();
     applyTrxConfig();
+    setupLan();
+    if (LanConfig::load().enabled)
+        m_netDock->show();                  // shown the first time (then: saved window layout)
     buildMenus();
     buildCustomWindows();
 
@@ -270,7 +289,25 @@ MainWindow::MainWindow(Database *db, const ContestInfo &contest, const ContestRu
     QTimer::singleShot(0, m_entry, &EntryBar::focusCall);
 }
 
-MainWindow::~MainWindow() = default;
+MainWindow::~MainWindow()
+{
+    // the network first: no signal may reach this window while it is being destroyed
+    if (m_lan) {
+        m_lan->disconnect();
+        delete m_lan;
+        m_lan = nullptr;
+    }
+    if (m_server) {
+        m_server->disconnect();
+        delete m_server;                    // stops its thread
+        m_server = nullptr;
+    }
+    // The QML windows must go before m_bridge (created first, so destroyed first by
+    // QObject): otherwise their bindings see "contest" become null and print errors.
+    for (auto &p : m_qmlDocks)
+        delete p.first;
+    m_qmlDocks.clear();
+}
 
 QString MainWindow::windowStateKey() const { return "windowState/" + m_rules.id; }
 
@@ -300,6 +337,7 @@ void MainWindow::buildMenus()
     cfg->addAction(tr("&Keyer…"), this, [this] { openSettings(SettingsDialog::KeyerTab); });
     cfg->addAction(tr("CW &messages…"), this, [this] { openSettings(SettingsDialog::MessagesTab); });
     cfg->addAction(tr("&TRX control…"), this, [this] { openSettings(SettingsDialog::TrxTab); });
+    cfg->addAction(tr("&Network…"), this, [this] { openSettings(SettingsDialog::NetworkTab); });
     cfg->addAction(tr("&Paths…"), this, [this] { openSettings(SettingsDialog::PathsTab); });
     cfg->addAction(tr("&Language…"), this, [this] { openSettings(SettingsDialog::LanguageTab); });
 
@@ -322,6 +360,7 @@ void MainWindow::buildMenus()
 
     QMenu *help = menuBar()->addMenu(tr("&Help"));
     help->addAction(tr("&Keys and commands"), QKeySequence("Ctrl+F1"), this, &MainWindow::showHelp);
+    help->addAction(tr("Check for &updates…"), this, [this] { m_updates->checkNow(); });
     help->addAction(tr("&About qTLF"), this, [this] {
         AboutDialog(m_rules.dir, m_db->path(), this).exec();
         m_entry->focusCall();
@@ -373,6 +412,12 @@ void MainWindow::buildCustomWindows()
     }
     if (!m_rules.windows.isEmpty())
         m_windowsMenu->addSeparator();
+    if (m_netDock) {
+        QAction *net = m_netDock->toggleViewAction();
+        net->setShortcut(QKeySequence("Ctrl+Shift+N"));
+        m_windowsMenu->addAction(net);
+        m_windowsMenu->addSeparator();
+    }
     m_windowsMenu->addAction(tr("&Reload rules, scoring and windows"), QKeySequence("Ctrl+R"), this,
                              &MainWindow::reloadCustomization);
 }
@@ -761,6 +806,9 @@ void MainWindow::runCommand(const QString &text)
         double f = QString(arg).replace(',', '.').toDouble();
         if (f < 100) f *= 1000.0;
         setFrequencyFromUser(f);
+    } else if (cmd == "msg" || cmd == "chat") {
+        if (arg.isEmpty()) { m_netDock->show(); m_netDock->raise(); m_netPanel->focusChat(); }
+        else sendChat(arg);
     } else if (cmd == "mode" || cmd == "m") {
         if (m_rules.modes.contains(arg.toUpper())) m_entry->setMode(arg.toUpper());
         else m_entry->setMessage(tr("Modes: %1").arg(m_rules.modes.join(" ")), "error");
@@ -886,6 +934,8 @@ void MainWindow::openSettings(int tab)
         }
     }
     applyTrxConfig();
+    if (dlg.result() == QDialog::Accepted)
+        applyLanConfig();
     m_entry->focusCall();
 }
 
@@ -982,7 +1032,15 @@ void MainWindow::showHelp()
         "<code>time&gt;=06:30</code> <code>date=2026-11-01</code> <code>exch:YT7MM</code> <code>comment:check</code> "
         "<code>tagged</code> <code>is:dupe</code> <code>is:invalid</code>; prefix with <code>-</code> to exclude.</p>"
         "<p>Edit any cell of the log by double-clicking it. Click 🗑 to delete a QSO.</p>")
-                    .arg(m_rules.exchRcvdLabel.toHtmlEscaped()));
+                    .arg(m_rules.exchRcvdLabel.toHtmlEscaped())
+                + tr("<h3>Network (several stations)</h3>"
+                     "<table cellspacing=4>"
+                     "<tr><td><b>:msg text</b></td><td>chat message to the other stations (<b>:msg</b> alone: "
+                     "Network window)</td></tr>"
+                     "<tr><td><b>Ctrl+Shift+N</b></td><td>Network window: stations, frequencies, chat</td></tr>"
+                     "<tr><td><b>station:RUN</b></td><td>search: QSOs logged by the station RUN</td></tr>"
+                     "</table>"
+                     "<p>Configuration › Network. Every station opens the same contest (rules, date, callsign).</p>"));
     box.exec();
     m_entry->focusCall();
 }
@@ -1237,4 +1295,42 @@ void MainWindow::fitToScreens()
         d->move(avail.left() + 40 + 30 * n, avail.top() + 40 + 30 * n);
         ++n;
     }
+}
+
+// Result of UpdateCheck: a permanent notice when a newer version exists; the manual check
+// (Help › Check for updates) always answers.
+void MainWindow::onUpdateCheck(bool manual, UpdateCheck::Status status, const QString &version, const QUrl &page,
+                               const QString &error)
+{
+    if (status == UpdateCheck::Newer) {
+        m_updateLabel->setText(QString("<a href=\"%1\" style=\"color:#1a73e8\">%2</a>")
+                                   .arg(page.toString().toHtmlEscaped(),
+                                        tr("qTLF %1 available").arg(version).toHtmlEscaped()));
+        m_updateLabel->setToolTip(tr("You have qTLF %1. Click to open the download page.").arg(QTLF_VERSION));
+        m_updateLabel->show();
+    } else if (status == UpdateCheck::UpToDate) {
+        m_updateLabel->hide();
+    }
+    if (!manual)
+        return;                                  // automatic check: silent unless a new version exists
+    switch (status) {
+    case UpdateCheck::Newer:
+        if (QMessageBox::question(this, tr("Check for updates"),
+                                  tr("qTLF %1 is available (you have %2).\n\nOpen the download page?")
+                                      .arg(version, QTLF_VERSION)) == QMessageBox::Yes)
+            QDesktopServices::openUrl(page);
+        break;
+    case UpdateCheck::UpToDate:
+        QMessageBox::information(this, tr("Check for updates"),
+                                 tr("qTLF %1 is the latest version.").arg(QTLF_VERSION));
+        break;
+    case UpdateCheck::NoRelease:
+        QMessageBox::information(this, tr("Check for updates"), tr("No qTLF release is published yet."));
+        break;
+    case UpdateCheck::Failed:
+        QMessageBox::warning(this, tr("Check for updates"),
+                             tr("Cannot check for a new version: %1\n\nReleases: %2").arg(error, page.toString()));
+        break;
+    }
+    m_entry->focusCall();
 }

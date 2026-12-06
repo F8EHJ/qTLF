@@ -64,7 +64,8 @@ EntryBar::EntryBar(const ContestRules &rules, QWidget *parent) : QWidget(parent)
     // laptops) with the docks; every field grows when there is room
     m_freqEdit = makeEdit(5, false);
     // room for a VHF frequency with its decimal (144050.5) without cutting the first digits
-    m_freqEdit->setMinimumWidth(QFontMetrics(m_freqEdit->font()).horizontalAdvance("888888.8") + 20);
+    // (fixed: the space left goes to the call and the exchange fields)
+    m_freqEdit->setFixedWidth(QFontMetrics(m_freqEdit->font()).horizontalAdvance("888888.8") + 20);
     m_freqEdit->setPlaceholderText("kHz");
     m_freqEdit->setAlignment(Qt::AlignRight);
     m_freqEdit->setToolTip(tr("Frequency in kHz"));
@@ -114,6 +115,12 @@ EntryBar::EntryBar(const ContestRules &rules, QWidget *parent) : QWidget(parent)
     connect(m_call, &QLineEdit::textChanged, this, [this] { emit callEdited(call()); });
     m_rstS = makeEdit(3, true);
     m_rstR = makeEdit(3, true);
+    // RST: 4 digits at most (599, 5999 for a phone + tone report…), never wider: the space left
+    // goes to the exchange fields
+    for (QLineEdit *e : {m_rstS, m_rstR}) {
+        e->setFixedWidth(QFontMetrics(e->font()).horizontalAdvance("8888") + 16);
+        e->setMaxLength(4);
+    }
     // minimum widths (in characters) kept small so the window fits a 1366 px screen; fields grow
     m_exchR = makeEdit(rules.exchRcvdType == "callsign" ? 7 : 5, true);
     m_exchS = makeEdit(rules.exchSentType == "serial" ? 4 : 5, true);
@@ -163,8 +170,10 @@ EntryBar::EntryBar(const ContestRules &rules, QWidget *parent) : QWidget(parent)
         grid->addWidget(col.w, 1, c);
         ++c;
     }
-    grid->setColumnStretch(5, 3);   // call
-    grid->setColumnStretch(8, 2);   // exch rcvd
+    // the space left is shared by the call and the two exchange fields (RST and the others fixed)
+    grid->setColumnStretch(5, 2);   // call
+    grid->setColumnStretch(8, 3);   // exch rcvd
+    grid->setColumnStretch(9, 2);   // exch sent
     if (rules.modes.size() < 2) {
         m_modeCombo->hide();
         grid->itemAtPosition(0, 2)->widget()->hide();

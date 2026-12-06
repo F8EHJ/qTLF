@@ -275,6 +275,29 @@ names (`call;nr;name;type`) is a header and is skipped. Values are compared uppe
 
 ---
 
+### 1.9 `cw_messages` — CW messages of the contest (optional)
+
+```json
+"cw_messages": {
+    "F1": "CQ % TEST",   "F2": "@ ++5NN--#",   "F3": "TU 5NN #",   "F4": "TU %",
+    "F7": "@ QSO B4",    "F12": "+++TEST %---",
+    "CQ_TU": "TU %",     "SP_TU": "TU 5NN #",
+    "$": "GM"
+}
+```
+
+* Keys `F1` … `F12`, `CQ_TU` (CQ_TU_MSG, ENTER in CQ mode), `SP_TU` (S&P_TU_MSG) and `$` (the
+  greeting: text sent in place of the macro `$`, e.g. `GM`, `GE`, `BJR`); give only the keys you
+  want. Same macros as *Configuration › CW messages* (`%` my call, `@` his call, `#` exchange sent,
+  `[` RST sent, `$` greeting, `+` / `-` speed ±2 WPM, `* = < ( ! & >` prosigns AR BT SK KN SN AS
+  BK — the TLF / cwdaemon macros, the same on every keyer).
+* **Never applied automatically**, and not by Ctrl+R. The operator imports them:
+  * when creating the contest: box *Import the N CW messages of this contest* (unticked by
+    default) — the keys given replace his messages, in `qTLF.ini` too;
+  * later, after a change of `contest.json`: *Configuration › CW messages › Import the messages of
+    the contest…* (contest.json is read again; saved with OK).
+* Keys not given keep the operator's messages. An unknown key (`F13`) is an error.
+
 ## 2. scoring.js — the score API
 
 The main program calls `score(qsos, contest)` after every change of the log. The script runs in
@@ -290,6 +313,7 @@ else the error text. A script normally just does `if (q.error) return;` and coun
 { id, datetime: "2026-11-07T05:30:00Z", date: "2026-11-07", time: "05:30:00",
   band: "80m", freq: 3525, mode: "CW", call: "F6CYK",
   rst_s, rst_r, exch_s, exch_r, tagged, comment,
+  station: "RUN",                 // station (network) that logged the QSO, "" if unknown
   error: "",                      // "" | "DUPE" | "OUT OF PERIOD" | "BAD EXCH" | …   (§5)
   cont, country, dxcc, cqz, ituz, // from country_file (absent without it)
   db: { call, nr, name, type } }  // call_exchange record, all its fields ({} if unknown)
@@ -376,9 +400,32 @@ narrow (min. 220 px): keep layouts flexible.
 `contest.qsos` and the periods (`contest.info.start` / `end`). Copy the file unchanged into a new
 contest and add `{ "id": "rate", "title": "Rate", "qml": "windows/Rate.qml", "area": "bottom", "visible": true }`.
 It shows the cumulative number of valid QSOs (no generic error) in 15-minute steps from the start to
-the end of the contest (UTC hour labels, midnight line), one curve per band + *Current* (band of the
-entry line) + *All*, each switched on / off by its button, and the time between the last two logged
-QSOs. Without periods the axis starts at the hour of the first QSO (24 h at least).
+the end of the contest (every whole UTC hour labelled, midnight line), one curve per band +
+*Current* (band of the entry line) + *All*, each switched on / off by its button. Without periods the axis starts at the hour of the first QSO (24 h at least).
+
+**Rules link in the Score window** — every shipped Score window shows, under its title, the link
+*Contest rules (host)* to the rules page. The address is written in the QML (`rulesUrl`, the same
+as `"url"` in contest.json); `""` hides the link. Copy this block (reference copy:
+`rules/GENERIC/windows/Score.qml`):
+
+```qml
+// in the root item
+readonly property string rulesUrl: "https://example.org/contest-rules"   // "" = no link
+readonly property string rulesHost: rulesUrl.replace(/^https?:\/\//, "").split("/")[0].replace(/^www\./, "")
+
+// in the layout, under the title
+Text {
+    Layout.fillWidth: true
+    textFormat: Text.StyledText
+    text: "<a href=\"" + root.rulesUrl + "\">Contest rules (" + root.rulesHost + ")</a>"
+    visible: root.rulesUrl !== ""
+    linkColor: pal.highlight
+    color: pal.windowText
+    elide: Text.ElideRight
+    onLinkActivated: function (link) { Qt.openUrlExternally(link) }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: Qt.PointingHandCursor }
+}
+```
 
 ---
 

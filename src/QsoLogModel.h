@@ -16,7 +16,7 @@ class QsoLogModel : public QAbstractTableModel
 public:
     enum Column {
         ColNr, ColDate, ColTime, ColBand, ColFreq, ColMode, ColCall,
-        ColRstS, ColRstR, ColExchR, ColExchS, ColStatus, ColTag, ColComment, ColDelete,
+        ColRstS, ColRstR, ColExchR, ColExchS, ColStatus, ColTag, ColComment, ColStation, ColDelete,
         ColCount
     };
     static constexpr int SortRole = Qt::UserRole + 1;
@@ -44,8 +44,24 @@ public:
     int nextSerial() const;
     QString lastError() const { return m_error; }
 
+    // ---- network (LAN)
+    void setNode(const QString &node) { m_node = node; }   // name given to the QSOs logged here
+    // QSO / deletion received from another station: applied if newer than what is known here.
+    // Returns true if the log changed. Never emits localChange / localDelete.
+    // notify = false: no logChanged (many QSOs at once: call notifyChanged() at the end)
+    bool applyRemote(Qso q, bool notify = true);
+    bool applyRemoteDelete(const QString &uuid, qint64 updated, bool notify = true);
+    void notifyChanged() { emit logChanged(); }
+    const QHash<QString, qint64> &tombstones() const { return m_tombstones; }
+    QString digest() const;                // fingerprint of the log (uuid + updated of every QSO)
+    void noteSerialUsed(int n);            // serial number used by another station (not reused)
+    static qint64 nowMs();
+
 signals:
     void logChanged();
+    // a QSO added / edited / deleted on this PC (to be sent to the other stations)
+    void localChange(const Qso &q);
+    void localDelete(const QString &uuid, qint64 updated);
 
 private:
     bool commit(int row, const Qso &updated);
@@ -57,4 +73,9 @@ private:
     QHash<int, QString> m_status;
     QString m_error;
     int m_lastAddedId = -1;
+    QString m_node;
+    QHash<QString, qint64> m_tombstones;
+    int m_reservedSerial = 0;
+    int rowOfUuid(const QString &uuid) const;
+    void insertSorted(const Qso &q);
 };
