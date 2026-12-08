@@ -1,5 +1,32 @@
 # qTLF — change history
 
+## 0.13.6 — 2026-12-08
+
+### Fixed
+* **Cabrillo: QSO lines shifted by one column on 160 m / 80 m and on bands without frequency.**
+  The frequency is right-aligned on 5 characters (` 3512`, ` 1830`, and for a QSO without
+  frequency the `cabrillo` value of the band: `   50`, `  144`, ` 1.2G`), but the leading spaces
+  were removed with the trailing ones. Only the spaces at the end of the line are removed now.
+
+### Changed
+* Cabrillo `qso_template`: a token without width gets the column of the Cabrillo 3.0 template
+  (`QSO: ***** ** yyyy-mm-dd nnnn ************* nnn ****** ************* nnn ****** n`: freq 5
+  right-aligned, mode 2, date 10, time 4, mycall / call 13, rst 3, exch 6), so a template written
+  `{freq} {mode} … {call}` is aligned too. A width in the template wins; `{x:0}` = no width. A value
+  longer than its column is still never cut. Checked with the six contest folders, a template
+  without widths, and QSOs on 160 / 80 / 40 / 20 m, 6 m, 2 m, 23 cm (band only).
+
+## 0.13.5 — 2026-12-06
+
+### Changed
+* `deploy-windows.bat`: `libmariadb.dll` (remote server) can be given as **argument**
+  (`deploy-windows.bat C:\hamlib\bin G:\mariadb\lib\libmariadb.dll`, arguments in any order), which
+  works in PowerShell too — there `set QTLF_MARIADB_DLL=…` creates no environment variable, so the
+  DLL was silently not copied. Otherwise the variable `QTLF_MARIADB_DLL` is used, else the DLL is
+  searched (`build\MariaDB\lib`, `MariaDB\lib`, `X:\mariadb\lib`, Program Files). A `.lib` is
+  replaced by the `.dll` of the same folder, a missing file stops with a clear error, and a warning
+  is shown when Qt has `qsqlmysql.dll` but no `libmariadb.dll` was found.
+
 ## 0.13.4 — 2026-12-06
 
 ### Changed

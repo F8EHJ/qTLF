@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(qTLF VERSION 0.13.4 DESCRIPTION "User-customizable contest logging software" LANGUAGES CXX)
+project(qTLF VERSION 0.13.6 DESCRIPTION "User-customizable contest logging software" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -139,11 +139,17 @@ for your Qt version (without it qTLF works, the remote server says the driver is
    `config.summary` must say *MySql ... yes* (recent Qt versions write the summary only to this
    file). If linking fails (`undefined reference to mysql_…`), use
    `-DMySQL_LIBRARY=G:/mariadb/lib/libmariadb.dll`.
-4. Deploy with the connector DLL:
+4. Deploy with the connector DLL, given as **second argument** (works in cmd and in PowerShell;
+   the two arguments may come in any order):
    ```bat
-   set QTLF_MARIADB_DLL=G:\mariadb\lib\libmariadb.dll
-   deploy-windows.bat C:\hamlib-w64-4.5.5\bin
+   deploy-windows.bat C:\hamlib-w64-4.5.5\bin G:\mariadb\lib\libmariadb.dll
    ```
+   Without this argument the script uses the variable `QTLF_MARIADB_DLL` — in cmd
+   `set "QTLF_MARIADB_DLL=G:\mariadb\lib\libmariadb.dll"`, in **PowerShell**
+   `$env:QTLF_MARIADB_DLL = "G:\mariadb\lib\libmariadb.dll"` (PowerShell's `set` creates no
+   environment variable) — else it searches `build\MariaDB\lib`, `MariaDB\lib`, `X:\mariadb\lib`
+   and `Program Files\MariaDB\MariaDB Connector C 64-bit\lib`. A `.lib` given by mistake is
+   replaced by the `.dll` of the same folder; a missing file stops the script with a clear error.
    windeployqt copies `sqldrivers\qsqlmysql.dll`, the script copies `libmariadb.dll` next to
    `qtlf.exe`. *Configuration › Network › Test connection* checks everything.
 

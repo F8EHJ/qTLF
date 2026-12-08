@@ -4,9 +4,16 @@ rem  qTLF - build and deploy on Windows (Qt 6, MinGW 64-bit).
 rem
 rem    deploy-windows.bat                              without the Hamlib DLLs
 rem    deploy-windows.bat C:\hamlib-w64-4.5.5\bin      also copies libhamlib-4.dll & co
+rem    deploy-windows.bat C:\hamlib-w64-4.5.5\bin G:\mariadb\lib\libmariadb.dll
+rem                                                    + libmariadb.dll (remote server)
+rem  The two arguments may come in any order: a .dll (or a folder with libmariadb.dll) is the
+rem  MariaDB library, the other one the Hamlib "bin" folder. Same in cmd and in PowerShell.
 rem
-rem  Remote server (MariaDB): set QTLF_MARIADB_DLL=C:\...\libmariadb.dll first, and build Qt's
-rem  qsqlmysql.dll once (docs\BUILD-WINDOWS.md): windeployqt then copies it to sqldrivers\.
+rem  Remote server (MariaDB): build Qt's qsqlmysql.dll once (docs\BUILD-WINDOWS.md section 6),
+rem  windeployqt then copies it to sqldrivers\. libmariadb.dll comes from the argument, else
+rem  the variable QTLF_MARIADB_DLL (cmd: set "QTLF_MARIADB_DLL=..."; PowerShell:
+rem  $env:QTLF_MARIADB_DLL="..."), else it is searched (build\MariaDB\lib, MariaDB\lib,
+rem  X:\mariadb\lib, Program Files\MariaDB\MariaDB Connector C 64-bit\lib).
 rem
 rem  Can be started from any console (or by double-click): Qt, the MinGW compiler, CMake
 rem  and Ninja are searched in the PATH, then in the default folders of the Qt installer
@@ -19,8 +26,22 @@ rem  (rules) are not part of qTLF: put them in a "rules" folder next to qtlf.exe
 rem  their folder in Configuration > Paths.
 rem ---------------------------------------------------------------------------
 setlocal EnableExtensions EnableDelayedExpansion
+rem ---- arguments (before "cd": relative paths are those of the console): a .dll / .lib or a
+rem      folder that contains libmariadb.dll = MariaDB library; anything else = Hamlib bin folder
+set "HAMLIB_BIN="
+set "MARIADB_ARG="
+for %%A in (%1 %2) do (
+    if /i "%%~xA"==".dll" (
+        set "MARIADB_ARG=%%~fA"
+    ) else if /i "%%~xA"==".lib" (
+        set "MARIADB_ARG=%%~fA"
+    ) else if exist "%%~fA\libmariadb.dll" (
+        set "MARIADB_ARG=%%~fA\libmariadb.dll"
+    ) else (
+        set "HAMLIB_BIN=%%~fA"
+    )
+)
 cd /d "%~dp0"
-set "HAMLIB_BIN=%~1"
 rem Qt folder: QT_ROOT if set, else \Qt on the first drive that has \Qt\Tools (C:, D:, G:...)
 if not defined QT_ROOT for %%L in (C D E F G H I J K L M N O P Q R S T U V W X Y Z) do if not defined QT_ROOT if exist "%%L:\Qt\Tools\" set "QT_ROOT=%%L:\Qt"
 if not defined QT_ROOT set "QT_ROOT=C:\Qt"
@@ -48,6 +69,30 @@ if not defined QTBIN (
     goto :fail
 )
 set "QTPREFIX=%QTBIN%.."
+
+rem ---- MariaDB client library (remote server): argument, else QTLF_MARIADB_DLL, else searched
+if defined MARIADB_ARG set "QTLF_MARIADB_DLL=!MARIADB_ARG!"
+if defined QTLF_MARIADB_DLL if exist "!QTLF_MARIADB_DLL!\libmariadb.dll" set "QTLF_MARIADB_DLL=!QTLF_MARIADB_DLL!\libmariadb.dll"
+if defined QTLF_MARIADB_DLL (
+    for %%M in ("!QTLF_MARIADB_DLL!") do if /i "%%~xM"==".lib" (
+        echo NOTE: %%~nxM is only used to build the driver: taking libmariadb.dll of the same folder.
+        set "QTLF_MARIADB_DLL=%%~dpMlibmariadb.dll"
+    )
+)
+if defined QTLF_MARIADB_DLL if not exist "!QTLF_MARIADB_DLL!" (
+    echo ERROR: "!QTLF_MARIADB_DLL!" not found ^(libmariadb.dll of MariaDB Connector/C^).
+    goto :fail
+)
+set "MARIADB_AUTO="
+if not defined QTLF_MARIADB_DLL if exist "%QTPREFIX%\plugins\sqldrivers\qsqlmysql.dll" (
+    for %%P in ("%~dp0build\MariaDB\lib" "%~dp0MariaDB\lib" "%~dp0..\MariaDB\lib" "%ProgramFiles%\MariaDB\MariaDB Connector C 64-bit\lib") do (
+        if not defined QTLF_MARIADB_DLL if exist "%%~P\libmariadb.dll" set "QTLF_MARIADB_DLL=%%~fP\libmariadb.dll"
+    )
+    for %%L in (C D E F G H I J K) do (
+        if not defined QTLF_MARIADB_DLL if exist "%%L:\mariadb\lib\libmariadb.dll" set "QTLF_MARIADB_DLL=%%L:\mariadb\lib\libmariadb.dll"
+    )
+    if defined QTLF_MARIADB_DLL set "MARIADB_AUTO= (found automatically)"
+)
 
 rem ---- MinGW compiler: the one of the Qt installer first (avoids other gcc in the PATH)
 set "MINGW="
@@ -104,8 +149,13 @@ echo Compiler : %MINGW%\g++.exe
 echo CMake    : %CMAKEBIN%\cmake.exe
 if defined NINJABIN (echo Generator: Ninja ^(!NINJABIN!^)) else (echo Generator: MinGW Makefiles)
 if defined HAMLIB_BIN (echo Hamlib   : !HAMLIB_BIN!) else (echo Hamlib   : not copied ^(no argument^))
-if defined QTLF_MARIADB_DLL (echo MariaDB  : !QTLF_MARIADB_DLL!) else (echo MariaDB  : libmariadb.dll not copied ^(remote server off^))
-if not exist "%QTPREFIX%\plugins\sqldrivers\qsqlmysql.dll" echo           ^(no qsqlmysql.dll in Qt: remote server unavailable, see docs\BUILD-WINDOWS.md^)
+if defined QTLF_MARIADB_DLL (echo MariaDB  : !QTLF_MARIADB_DLL!!MARIADB_AUTO!) else (echo MariaDB  : libmariadb.dll not copied ^(remote server off^))
+if not exist "%QTPREFIX%\plugins\sqldrivers\qsqlmysql.dll" (
+    echo           ^(no qsqlmysql.dll in Qt: remote server unavailable, see docs\BUILD-WINDOWS.md section 6^)
+) else if not defined QTLF_MARIADB_DLL (
+    echo           WARNING: qsqlmysql.dll is in Qt but libmariadb.dll was not found: give it as
+    echo           argument: deploy-windows.bat [hamlib bin folder] G:\...\libmariadb.dll
+)
 echo.
 
 rem ---- a previous failed attempt (other generator / compiler) would block CMake: start clean
@@ -143,6 +193,7 @@ if errorlevel 1 (
 echo.
 echo Done: %~dp0build-win\qtlf-deploy\qtlf.exe
 if not defined HAMLIB_BIN echo ^(no Hamlib DLLs copied: TRX control needs libhamlib-4.dll next to qtlf.exe^)
+if defined QTLF_MARIADB_DLL (echo libmariadb.dll copied: remote server ready with sqldrivers\qsqlmysql.dll.) else (echo ^(no libmariadb.dll copied: remote server unavailable^))
 echo Zip the folder build-win\qtlf-deploy to distribute qTLF.
 echo Contest folders: add a "rules" folder next to qtlf.exe ^(or Configuration ^> Paths^).
 endlocal

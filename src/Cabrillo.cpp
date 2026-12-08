@@ -19,6 +19,21 @@ static QString cabMode(const QString &m)
     return u.left(2);
 }
 
+// Width of a token when the template gives none: the columns of the Cabrillo 3.0 template
+//   QSO: ***** ** yyyy-mm-dd nnnn ************* nnn ****** ************* nnn ****** n
+// (freq right-aligned: "14025", " 3512", "   50", " 1.2G"). {token:N} / {token:>N} in the
+// template wins; {token:0} = no width. A longer value is never cut (the sponsors accept the
+// fields in any column as long as they are separated by a space).
+static int defaultWidth(const QString &token, bool *right)
+{
+    static const QHash<QString, int> w = {
+        {"freq", 5}, {"mode", 2}, {"date", 10}, {"time", 4}, {"mycall", 13}, {"call", 13},
+        {"rst_s", 3}, {"rst_r", 3}, {"exch_s", 6}, {"exch_r", 6},
+    };
+    *right = token == "freq";
+    return w.value(token, 0);
+}
+
 static QString applyTemplate(const QString &tpl, const QHash<QString, QString> &v)
 {
     static const QRegularExpression tok(R"(\{(\w+)(?::(>)?(\d+))?\})");
@@ -28,15 +43,26 @@ static QString applyTemplate(const QString &tpl, const QHash<QString, QString> &
     while (it.hasNext()) {
         const auto m = it.next();
         out += tpl.mid(last, m.capturedStart() - last);
-        QString val = v.value(m.captured(1));
-        const int width = m.captured(3).toInt();
+        const QString name = m.captured(1);
+        QString val = v.value(name);
+        int width;
+        bool right;
+        if (m.captured(3).isEmpty()) {
+            width = defaultWidth(name, &right);
+        } else {
+            width = m.captured(3).toInt();
+            right = m.captured(2) == ">";
+        }
         if (width > 0)
-            val = m.captured(2) == ">" ? val.rightJustified(width, ' ') : val.leftJustified(width, ' ');
+            val = right ? val.rightJustified(width, ' ') : val.leftJustified(width, ' ');
         out += val;
         last = m.capturedEnd();
     }
     out += tpl.mid(last);
-    return out.trimmed();
+    // only the spaces at the end: the leading spaces of a right-aligned frequency are columns
+    while (out.endsWith(' '))
+        out.chop(1);
+    return out;
 }
 
 bool write(const QString &path, const ContestInfo &c, const ContestRules &r, const QVector<Qso> &qsos,

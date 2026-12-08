@@ -453,7 +453,14 @@ Text {
   (checks, score, QML windows).
 * `header`: fixed lines, always written (they override a field with the same tag).
 * `qso_template`: tokens `{freq} {mode} {date} {time} {mycall} {rst_s} {exch_s} {call} {rst_r}
-  {exch_r} {band}`; `{call:13}` pads left-aligned, `{freq:>5}` right-aligned.
+  {exch_r} {band}`; `{call:13}` pads left-aligned, `{freq:>5}` right-aligned, `{x:0}` = no
+  width. A token **without width** gets the column of the Cabrillo 3.0 template
+  `QSO: ***** ** yyyy-mm-dd nnnn ************* nnn ****** ************* nnn ****** n`:
+  `freq` 5 right-aligned, `mode` 2, `date` 10, `time` 4, `mycall` / `call` 13, `rst_s` / `rst_r`
+  3, `exch_s` / `exch_r` 6 (`band` none). `freq` is the frequency in kHz, or the `cabrillo` value
+  of the band when the QSO has no frequency (`   50`, `  144`, ` 1.2G`). A value longer than its
+  column is never cut (the sponsors accept fields in any column, separated by a space); only the
+  spaces at the end of the line are removed.
 
 The main program writes: `START-OF-LOG: 3.0`, `CREATED-BY`, `CONTEST`, `CALLSIGN`, the `fields`,
 the `header`, `CLAIMED-SCORE` (= `total`), `GRID-LOCATOR`, `OPERATORS` (field if filled, else the

@@ -214,7 +214,9 @@ Strict JSON: no comments, no trailing comma.
 
   qso_template - tokens: {freq} {mode} {date} {time} {mycall} {rst_s} {exch_s} {call}
   {rst_r} {exch_r} {band}. {x:13} = padded to 13 characters, left-aligned; {x:>5} =
-  right-aligned. The Cabrillo mode is converted automatically (CW->CW, SSB->PH, RTTY->RY,
+  right-aligned; a token without width gets the column of the Cabrillo 3.0 template (freq 5
+  right-aligned, mode 2, mycall/call 13, rst 3, exch 6), so widths are only needed when the
+  sponsor asks for other ones (e.g. exch 10). The Cabrillo mode is converted automatically (CW->CW, SSB->PH, RTTY->RY,
   FT8->DG). qTLF writes by itself: START-OF-LOG, CREATED-BY, CONTEST, CALLSIGN, the fields,
   the header, CLAIMED-SCORE (= total of the script), GRID-LOCATOR, OPERATORS, NAME, ADDRESS,
   EMAIL, the QSOs, END-OF-LOG. Do NOT put these lines in "header".
