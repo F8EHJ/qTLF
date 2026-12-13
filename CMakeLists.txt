@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(qTLF VERSION 0.13.6 DESCRIPTION "User-customizable contest logging software" LANGUAGES CXX)
+project(qTLF VERSION 0.13.9 DESCRIPTION "User-customizable contest logging software" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -47,6 +47,9 @@ set(SOURCES
     src/NetworkPanel.cpp        src/NetworkPanel.h
     src/RemoteSync.cpp          src/RemoteSync.h
     src/TableStyle.cpp          src/TableStyle.h
+    src/DialogFit.cpp           src/DialogFit.h
+    src/HelpWindow.cpp          src/HelpWindow.h
+    src/SearchHelp.cpp          src/SearchHelp.h
     resources/qtlf.qrc
 )
 

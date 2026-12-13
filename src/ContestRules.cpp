@@ -190,6 +190,14 @@ bool ContestRules::load(const QString &d, QString *error)
         return fail("exchange.received.pattern: invalid regular expression");
     exchRcvdCompletion = er["completion"].toBool(false);
 
+    // drop-down list of the Call field (top-level key, default "log")
+    if (raw.contains("call_completion") && !raw["call_completion"].isString())
+        return fail("call_completion must be \"log\", \"all\" or \"none\"");
+    callCompletion = raw["call_completion"].toString("log").trimmed().toLower();
+    if (callCompletion != "log" && callCompletion != "all" && callCompletion != "none")
+        return fail(QString("call_completion \"%1\" unknown: \"log\", \"all\" or \"none\"")
+                        .arg(raw["call_completion"].toString()));
+
     dupeRule = raw["dupe"].toString("band");
 
     const QJsonObject bc = raw["band_change"].toObject();

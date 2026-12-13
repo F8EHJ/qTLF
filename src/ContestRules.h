@@ -98,6 +98,7 @@ public:
     bool exchRcvdRequired = false;
     QString exchRcvdPattern;                       // optional regular expression
     bool exchRcvdCompletion = false;               // drop-down list: values of the log, then of call_exchange
+    QString callCompletion = "log";                // Call drop-down: log (with worked bands) | all (log, then call_exchange) | none
     QString exchRcvdPrefill = "none";              // after the log: call_exchange | cqz | ituz | cont | dxcc | country | none
 
     QString dupeRule = "band";                     // band | band_mode | contest | none

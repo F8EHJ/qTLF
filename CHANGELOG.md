@@ -1,5 +1,60 @@
 # qTLF — change history
 
+## 0.13.9 — 2026-12-12
+
+### Added
+* **`contest.entryExch`** for the QML windows: the exchange received being typed (`""` if empty),
+  updated when it is typed, pre-filled, chosen in the list or cleared, with the signal
+  `entryChanged()` like `contest.entryCall`.
+* **`"call_completion"`** (top-level key of contest.json): drop-down list of the Call field.
+  * `"log"` — **default**, also when the key is absent: the calls of the log of this contest only,
+    each shown with its worked bands (`F5ABC    80m 40m`); choosing a line inserts the call only.
+  * `"all"` — the calls of the log first, then the calls of the `call_exchange` file.
+  * `"none"` — no list.
+  Another value stops the loading of the contest with a clear message. Documented in
+  docs/RULES.md §1.3c and in docs/AI-PROMPT-CONTEST.txt.
+
+* **Help › Search syntax** (**Ctrl+Shift+F**, or the **?** button at the right of the Find field):
+  every option of the search — free text, `key:value` with all the keys and their short forms,
+  wildcards, comparisons `> < >= <= =`, `is:` states, `-` and quotes, examples — in English, French,
+  Italian, German and Spanish. The window has a scroll bar and stays open beside the log; the
+  cursor goes back to the Find field, so the search can be typed while reading.
+
+### Changed
+* **Help › Keys and commands (Ctrl+F1)**: window with a scroll bar (it could be higher than a laptop
+  screen), fitted to the screen, that stays open beside the log. Its short search paragraph is
+  replaced by a pointer to the new Search syntax window.
+* **Behaviour change**: before, the Call list always held the log then the `call_exchange` file. A
+  contest with a `call_exchange` file and no `call_completion` key now lists the log only: add
+  `"call_completion": "all"` to its contest.json to keep the calls of the file in the list. The
+  file is still used for the pre-fill, `contest.callInfo` and the exchange list.
+
+## 0.13.8 — 2026-12-12
+
+### Fixed
+* **Windows: the serial ports of the Device Manager were not listed** (TRX control › Port, Keyer ›
+  serial port). The list is read from `HKLM\HARDWARE\DEVICEMAP\SERIALCOMM`, whose value names
+  (`\Device\Serial0`, `\Device\VCP0`…) contain backslashes: QSettings took them for sub-keys and
+  returned nothing. The key is now read with the Win32 API, completed by the `COMn` devices known to
+  Windows (QueryDosDevice) for virtual port drivers. A port typed by hand still works.
+
+## 0.13.7 — 2026-12-12
+
+### Fixed
+* **Contest selection window too high on a laptop** (1920x1080 at 125-150 %, 1366x768…): the top
+  of the window, with the choice of the contest, was out of the screen. The window now takes the
+  size of the screen where qTLF is (title bar always visible, at the top of the screen when it is
+  almost as high as the screen), and the **New contest** form scrolls; **Rules folder…** and
+  **Create & open** stay at the bottom. The contest description is shown entirely (it could be cut)
+  and a long rules path no longer widens the window (full path in the tooltip).
+* **Configuration window**: same fit to the screen; every tab scrolls when it is higher than the
+  window and the fields of short tabs stay at the top.
+* In a narrow window, a long label goes above its field instead of widening the window.
+
+### Added
+* `src/DialogFit.*`: fit of a dialog to the available area of its screen, scrolled pages, wrapped
+  description that takes exactly its height.
+
 ## 0.13.6 — 2026-12-08
 
 ### Fixed

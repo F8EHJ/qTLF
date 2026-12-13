@@ -31,7 +31,8 @@ L'interface existe en anglais, français, italien, allemand et espagnol (*Config
     **ÉCHAP** efface ; **Ctrl+L** vide Call, l'échange et la recherche.
   * RST 599 par défaut (selon le règlement), modifiable. Échange envoyé = valeur fixe ou numéro de
     série 001, 002…
-  * Listes déroulantes : **Call** = indicatifs du log, puis du fichier CSV `call_exchange` du concours ;
+  * Listes déroulantes : **Call** (`"call_completion"`) = indicatifs du log avec leurs bandes
+    contactées (par défaut), ou le log puis le fichier CSV `call_exchange` du concours (`"all"`), ou aucune ;
     **échange reçu** (optionnel) = échanges du log, puis de `call_exchange`.
   * TAB pré-remplit l'échange reçu 1. depuis le log de ce concours si la station a déjà été contactée
     (F5ABC = F5ABC/P), 2. depuis `call_exchange` ou un champ de cty.dat (zone CQ, zone ITU,
@@ -47,7 +48,8 @@ L'interface existe en anglais, français, italien, allemand et espagnol (*Config
   trouvées par qTLF — DUPE, OUT OF PERIOD, BAND CHANGE, BAD EXCH… — ou statut propre au concours
   donné par le script).
 * **Recherche intelligente** — `HA6`, `call:DL*`, `band:40`, `freq>7020`, `time>=06:30`,
-  `date=2026-11-01`, `exch:YT7MM`, `tagged`, `is:dupe`, `is:invalid`, `-band:80m` … combinés en ET.
+  `date=2026-11-01`, `exch:YT7MM`, `tagged`, `is:dupe`, `is:invalid`, `-band:80m` … combinés en ET
+  (syntaxe complète : Aide › Syntaxe de recherche, Ctrl+Maj+F ou le bouton **?** à côté de Find).
 * **QSO par bande** résumés dans un coin.
 * **Manipulateur CW** — cwdaemon (UDP), WinKeyer K1EL, ou DTR / RTS d'un port série (dédié, ou le
   port USB du poste partagé avec Hamlib, ex. IC-7300), durées réglables (PARIS, poids, rapport,
@@ -157,13 +159,14 @@ Où se trouvent les choses :
 | Ctrl+L | Vide Call, l'échange reçu et la recherche, curseur dans Call |
 | Ctrl+↑ / Ctrl+↓ | Bande suivante / précédente |
 | Ctrl+F | Recherche dans le log (ÉCHAP dans le champ de recherche l'efface) |
+| Ctrl+Maj+F | Syntaxe de recherche (aussi le bouton **?** à côté de Find) — la fenêtre reste ouverte à côté du log |
 | Ctrl+T | Marque (Tag) le dernier QSO |
 | Ctrl+Shift+E | Export Cabrillo |
 | Ctrl+Shift+A | Export ADIF |
 | Ctrl+U | Met à jour les fichiers de données du concours depuis le réseau |
 | Ctrl+R | Recharge scoring.js, les fichiers de données et les fenêtres QML |
 | Ctrl+, | Configuration |
-| Ctrl+F1 | Touches et commandes |
+| Ctrl+F1 | Touches et commandes (fenêtre avec ascenseur, reste ouverte) |
 | Suppr (dans le log) | Supprime le QSO sélectionné |
 
 Commandes tapées dans le champ Call : `7025` (QSY), `:band 40`, `:mode CW`, `:tag texte`, `:del`,

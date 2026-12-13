@@ -11,6 +11,7 @@
 #include "ScoringEngine.h"
 #include "Types.h"
 
+#include <QPointer>
 #include <QMainWindow>
 #include <QVariantMap>
 
@@ -31,6 +32,7 @@ class QQuickWidget;
 class QTableView;
 class QsoLogModel;
 class RemoteFiles;
+class HelpWindow;
 
 class MainWindow : public QMainWindow
 {
@@ -68,7 +70,8 @@ private:
     void exportCabrillo();
     void exportAdif();
     void openSettings(int tab = 0);
-    void showHelp();
+    void showHelp();                            // Help › Keys and commands (Ctrl+F1)
+    void showSearchHelp();                      // Help › Search syntax (Ctrl+Shift+F, ? next to Find)
     void updateContestClock();
     void setFrequencyFromUser(double khz);
     int currentSourceRow() const;
@@ -145,6 +148,8 @@ private:
     UpdateCheck *m_updates = nullptr;
     void onUpdateCheck(bool manual, UpdateCheck::Status status, const QString &version, const QUrl &page,
                        const QString &error);     // "cty.dat missing" while the country file is not loaded
+
+    QPointer<HelpWindow> m_keysHelp, m_searchHelp;   // non-modal help windows (one of each)
 
     Lan *m_lan = nullptr;
     RemoteSync *m_server = nullptr;             // remote server (MariaDB), MainWindowLan.cpp

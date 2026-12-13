@@ -16,6 +16,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QStandardItemModel>
 #include <QStringListModel>
 #include <QTimer>
 
@@ -123,11 +124,13 @@ EntryBar::EntryBar(const ContestRules &rules, QWidget *parent) : QWidget(parent)
     }
     // minimum widths (in characters) kept small so the window fits a 1366 px screen; fields grow
     m_exchR = makeEdit(rules.exchRcvdType == "callsign" ? 7 : 5, true);
+    connect(m_exchR, &QLineEdit::textChanged, this, [this] { emit exchEdited(exchRcvd()); });
     m_exchS = makeEdit(rules.exchSentType == "serial" ? 4 : 5, true);
-    m_callModel = new QStringListModel(this);
+    m_callModel = new QStandardItemModel(this);
     m_exchModel = new QStringListModel(this);
     m_callComp = makeCompleter(m_call, m_callModel);
     m_exchComp = makeCompleter(m_exchR, m_exchModel);
+    m_callComp->setCompletionRole(Qt::UserRole);   // filter and insert the call; the list shows the label
     m_call->setCompleter(m_callComp);
     m_exchR->setCompleter(m_exchComp);
     m_rstS->setText(rules.rstSentDefault);
@@ -202,7 +205,7 @@ void EntryBar::updateClock()
 
 // Drop-down lists of the Call and Exch Rcvd fields: the lines containing what is typed,
 // in the order of the list (log of the contest first, then the call_exchange file).
-QCompleter *EntryBar::makeCompleter(QLineEdit *edit, QStringListModel *model)
+QCompleter *EntryBar::makeCompleter(QLineEdit *edit, QAbstractItemModel *model)
 {
     auto *comp = new QCompleter(model, edit);
     comp->setCaseSensitivity(Qt::CaseInsensitive);
@@ -214,9 +217,23 @@ QCompleter *EntryBar::makeCompleter(QLineEdit *edit, QStringListModel *model)
     return comp;
 }
 
-void EntryBar::setCallCompletion(const QStringList &list)
+void EntryBar::setCallCompletion(const QStringList &calls, const QStringList &labels)
 {
-    m_callModel->setStringList(list);           // the completer stays attached; an empty list shows nothing
+    // the completer stays attached; an empty list shows nothing
+    m_callModel->clear();
+    const QFontMetrics fm(m_callComp->popup()->font());
+    int wide = 0;
+    for (int i = 0; i < calls.size(); ++i) {
+        const QString label = i < labels.size() && !labels.at(i).isEmpty() ? labels.at(i) : calls.at(i);
+        auto *it = new QStandardItem(label);
+        it->setData(calls.at(i), Qt::UserRole);
+        it->setEditable(false);
+        m_callModel->appendRow(it);
+        if (label.size() > calls.at(i).size())
+            wide = qMax(wide, fm.horizontalAdvance(label));
+    }
+    // the list may be wider than the Call field, to show the worked bands
+    m_callComp->popup()->setMinimumWidth(wide > 0 ? qMin(wide + 40, 480) : 0);
 }
 
 void EntryBar::setExchCompletion(const QStringList &list)

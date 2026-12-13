@@ -25,7 +25,8 @@ A contest logger for radio amateurs, written in Qt 6 / C++, inspired by
     date/time of that moment; **Ctrl+ENTER** logs without CW; **ESC** clears; **Ctrl+L** empties
     Call, exchange and search.
   * RST default 599 (from the rules), editable. Exchange sent = fixed value or serial 001, 002…
-  * Drop-down lists: **Call** = calls of the log, then of the contest's `call_exchange` CSV file;
+  * Drop-down lists: **Call** (`"call_completion"`) = calls of the log with their worked bands
+    (default), or the log then the contest's `call_exchange` CSV file (`"all"`), or none;
     **exchange received** (optional) = exchanges of the log, then of `call_exchange`.
   * TAB pre-fills the exchange received 1. from the log of this contest if the station was already
     worked (F5ABC = F5ABC/P), 2. from `call_exchange` or from a cty.dat field (CQ zone, ITU zone,
@@ -39,7 +40,8 @@ A contest logger for radio amateurs, written in Qt 6 / C++, inspired by
   comment for later review, status column (OK, generic errors found by qTLF — DUPE, OUT OF PERIOD,
   BAND CHANGE, BAD EXCH… — or a contest-specific status from the scoring script).
 * **Smart search** — `HA6`, `call:DL*`, `band:40`, `freq>7020`, `time>=06:30`, `date=2026-11-01`,
-  `exch:YT7MM`, `tagged`, `is:dupe`, `is:invalid`, `-band:80m` … combined with AND.
+  `exch:YT7MM`, `tagged`, `is:dupe`, `is:invalid`, `-band:80m` … combined with AND
+  (full syntax: Help › Search syntax, Ctrl+Shift+F or the **?** button next to Find).
 * **QSOs per band** summary in the corner.
 * **CW keyer** — cwdaemon (UDP), K1EL WinKeyer, or DTR / RTS of a serial port (dedicated, or the
   rig's own USB port shared with Hamlib, e.g. IC-7300), timing adjustable (PARIS, weight, ratio, spaces): F1–F12 messages with macros, CQ / S&P modes with a smart
@@ -141,13 +143,14 @@ Where things are:
 | Ctrl+L | Clear Call, exchange received and the search, cursor in Call |
 | Ctrl+↑ / Ctrl+↓ | Band up / down |
 | Ctrl+F | Search the log (ESC in the search field clears it) |
+| Ctrl+Shift+F | Search syntax (also the **?** button next to Find) — the window stays open beside the log |
 | Ctrl+T | Tag the last QSO |
 | Ctrl+Shift+E | Export Cabrillo |
 | Ctrl+Shift+A | Export ADIF |
 | Ctrl+U | Update the contest data files from the network |
 | Ctrl+R | Reload scoring.js, data files and QML windows |
 | Ctrl+, | Configuration |
-| Ctrl+F1 | Keys and commands |
+| Ctrl+F1 | Keys and commands (window with a scroll bar, stays open) |
 | Del (in the log) | Delete the selected QSO |
 
 Commands typed in the Call field: `7025` (QSY), `:band 40`, `:mode CW`, `:tag text`, `:del`,
@@ -378,6 +381,9 @@ src/NetworkPanel.*         Network window (stations, chat)
 src/MainWindowLan.cpp      network glue of the main window
 src/RemoteSync.*           remote server (MariaDB / MySQL, own thread): journal and catch-up
 src/TableStyle.*           same look for every table on Windows and Linux (Fusion, light-blue selection)
+src/DialogFit.*            dialogs fitted to small screens (scrolled pages, size from the screen)
+src/HelpWindow.*           non-modal help windows with a scroll bar (Ctrl+F1, Ctrl+Shift+F)
+src/SearchHelp.*           text of Help › Search syntax (one translatable text per section)
 resources/                 icons, Qt resources, Windows .rc, Linux .desktop
 docs/AI-PROMPT-CONTEST.txt prompt to create a contest folder with an AI
 ```

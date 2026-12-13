@@ -3,9 +3,10 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QObject>
-#include <QSettings>
+#include <QRegularExpression>
 
 #include <algorithm>
+#include <vector>
 
 #ifdef _WIN32
 #  ifndef NOMINMAX
@@ -26,10 +27,36 @@ QStringList SerialPort::available()
 {
     QStringList ports;
 #ifdef _WIN32
-    // COM ports present now (the same list as Device Manager › Ports)
-    QSettings reg("HKEY_LOCAL_MACHINE\\HARDWARE\\DEVICEMAP\\SERIALCOMM", QSettings::NativeFormat);
-    for (const QString &k : reg.allKeys())
-        ports << reg.value(k).toString();
+    // COM ports present now (the same list as Device Manager › Ports).
+    // Read with the Win32 API: the value names ("\Device\Serial0", "\Device\VCP0"…) contain
+    // backslashes, which QSettings takes for sub-keys, so it returned an empty list.
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"HARDWARE\\DEVICEMAP\\SERIALCOMM", 0, KEY_READ, &key) == ERROR_SUCCESS) {
+        for (DWORD i = 0;; ++i) {
+            wchar_t name[512];
+            wchar_t data[256];
+            DWORD nameLen = 512, dataLen = sizeof(data), type = 0;
+            const LONG r = RegEnumValueW(key, i, name, &nameLen, nullptr, &type,
+                                         reinterpret_cast<LPBYTE>(data), &dataLen);
+            if (r == ERROR_NO_MORE_ITEMS)
+                break;
+            if (r != ERROR_SUCCESS || type != REG_SZ)
+                continue;
+            const QString port = QString::fromWCharArray(data, int(dataLen / sizeof(wchar_t))).remove(QChar(0)).trimmed();
+            if (!port.isEmpty() && !ports.contains(port, Qt::CaseInsensitive))
+                ports << port;
+        }
+        RegCloseKey(key);
+    }
+    // complement: every COMn known to Windows (some virtual port drivers are only here)
+    std::vector<wchar_t> buf(65536);
+    DWORD n = QueryDosDeviceW(nullptr, buf.data(), DWORD(buf.size()));
+    for (const wchar_t *p = buf.data(); n && *p; p += wcslen(p) + 1) {
+        const QString dev = QString::fromWCharArray(p);
+        static const QRegularExpression com("^COM\\d+$", QRegularExpression::CaseInsensitiveOption);
+        if (com.match(dev).hasMatch() && !ports.contains(dev, Qt::CaseInsensitive))
+            ports << dev.toUpper();
+    }
     std::sort(ports.begin(), ports.end(), [](const QString &a, const QString &b) {
         return a.mid(3).toInt() < b.mid(3).toInt();
     });

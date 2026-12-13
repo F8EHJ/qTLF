@@ -7,6 +7,8 @@
 class QComboBox;
 class QCompleter;
 class QStringListModel;
+class QStandardItemModel;
+class QAbstractItemModel;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -29,7 +31,8 @@ public:
 
     // drop-down lists ("" = none): Call = calls of the log then of call_exchange,
     // Exch Rcvd (exchange.received.completion) = exchanges of the log then of call_exchange
-    void setCallCompletion(const QStringList &list);
+    // labels (optional) = text shown in the list for each call ("F5ABC   40m 80m"); the call alone is inserted
+    void setCallCompletion(const QStringList &calls, const QStringList &labels = {});
     void setExchCompletion(const QStringList &list);
     // exchange received pre-filled by TAB from the Call field (log, then call database…), "" = none
     void setExchangeLookup(std::function<QString(const QString &call)> f) { m_exchangeLookup = std::move(f); }
@@ -69,6 +72,7 @@ signals:
     void speedKey(int delta, EntryBar::Field field);   // PgUp +1 / PgDn -1
     void commandEntered(const QString &cmd);
     void callEdited(const QString &call);
+    void exchEdited(const QString &exch);   // Exch Rcvd changed (typed, pre-filled, chosen, cleared)
     void bandChanged(const QString &band);
     void frequencyEntered(double khz);
 
@@ -82,7 +86,7 @@ private:
     void lookupExchange();
     void updateFreqStyle();
     QLineEdit *makeEdit(int chars, bool upper);
-    QCompleter *makeCompleter(QLineEdit *edit, QStringListModel *model);
+    QCompleter *makeCompleter(QLineEdit *edit, QAbstractItemModel *model);
 
     const ContestRules &m_rules;
     std::function<QString(const QString &)> m_exchangeLookup;
@@ -90,7 +94,8 @@ private:
     bool m_settingBand = false;
 
     QCompleter *m_callComp = nullptr, *m_exchComp = nullptr;
-    QStringListModel *m_callModel = nullptr, *m_exchModel = nullptr;
+    QStandardItemModel *m_callModel = nullptr;
+    QStringListModel *m_exchModel = nullptr;
     QLineEdit *m_freqEdit, *m_call, *m_rstS, *m_rstR, *m_exchR, *m_exchS;
     QComboBox *m_bandCombo, *m_modeCombo;
     QLabel *m_date, *m_time, *m_msg;

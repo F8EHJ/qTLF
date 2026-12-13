@@ -19,6 +19,8 @@ class ContestBridge : public QObject
     //                cty: {valid, cont, country, prefix, cqz, ituz}, workedBands: [...],
     //                dupe: bool }
     Q_PROPERTY(QString entryCall READ entryCall NOTIFY entryChanged)
+    // exchange received being typed on the entry line ("" if empty)
+    Q_PROPERTY(QString entryExch READ entryExch NOTIFY entryChanged)
     Q_PROPERTY(QVariantMap callInfo READ callInfo NOTIFY entryChanged)
     // my station from the country file: {valid, cont, country, prefix, cqz, ituz}
     Q_PROPERTY(QVariantMap myCty READ myCty NOTIFY updated)
@@ -33,6 +35,7 @@ public:
     int qsoCount() const { return m_qsos.size(); }
     QString currentBand() const { return m_band; }
     QString entryCall() const { return m_entryCall; }
+    QString entryExch() const { return m_entryExch; }
     QVariantMap callInfo() const { return m_callInfo; }
     QVariantMap myCty() const { return m_myCty; }
     bool ctyLoaded() const { return m_ctyLoaded; }
@@ -58,6 +61,13 @@ public:
         m_callInfo = info;
         emit entryChanged();
     }
+    void setEntryExch(const QString &exch)
+    {
+        if (exch == m_entryExch)
+            return;
+        m_entryExch = exch;
+        emit entryChanged();
+    }
 
 signals:
     void updated();
@@ -67,6 +77,6 @@ signals:
 private:
     QVariantMap m_score, m_info, m_myCty, m_callInfo;
     QVariantList m_qsos, m_bandCounts;
-    QString m_band, m_entryCall;
+    QString m_band, m_entryCall, m_entryExch;
     bool m_ctyLoaded = false;
 };

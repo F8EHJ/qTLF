@@ -20,8 +20,13 @@
 #include "QsoLogModel.h"
 #include "RemoteFiles.h"
 #include "SettingsDialog.h"
+#include "HelpWindow.h"
+#include "SearchHelp.h"
 #include "Trx.h"
 
+#include <QHash>
+#include <QToolButton>
+#include <QSet>
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
@@ -125,6 +130,17 @@ MainWindow::MainWindow(Database *db, const ContestInfo &contest, const ContestRu
     auto *searchLabel = new QLabel(tr("Find:"), central);
     searchRow->addWidget(searchLabel);
     searchRow->addWidget(m_search, 1);
+    // ? next to Find: search syntax (also Help › Search syntax, Ctrl+Shift+F)
+    auto *searchHelp = new QToolButton(central);
+    searchHelp->setText("?");
+    searchHelp->setIcon(style()->standardIcon(QStyle::SP_MessageBoxQuestion));
+    searchHelp->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    searchHelp->setIconSize(QSize(18, 18));
+    searchHelp->setAutoRaise(true);
+    searchHelp->setFocusPolicy(Qt::NoFocus);     // TAB from the search still goes back to Call
+    searchHelp->setToolTip(tr("Search syntax (Ctrl+Shift+F)"));
+    connect(searchHelp, &QToolButton::clicked, this, &MainWindow::showSearchHelp);
+    searchRow->addWidget(searchHelp);
     vl->addLayout(searchRow);
     m_search->installEventFilter(this);           // ESC clears the search, TAB goes back to Call
 
@@ -211,6 +227,7 @@ MainWindow::MainWindow(Database *db, const ContestInfo &contest, const ContestRu
     connect(m_entry, &EntryBar::submitRequested, this, [this] { logQso(); });
     connect(m_entry, &EntryBar::commandEntered, this, &MainWindow::runCommand);
     connect(m_entry, &EntryBar::callEdited, this, &MainWindow::onCallEdited);
+    connect(m_entry, &EntryBar::exchEdited, m_bridge, &ContestBridge::setEntryExch);   // contest.entryExch
     connect(m_entry, &EntryBar::bandChanged, this, [this](const QString &b) {
         m_bandSummary->setCurrentBand(b);
         m_bridge->setCurrentBand(b);
@@ -360,6 +377,7 @@ void MainWindow::buildMenus()
 
     QMenu *help = menuBar()->addMenu(tr("&Help"));
     help->addAction(tr("&Keys and commands"), QKeySequence("Ctrl+F1"), this, &MainWindow::showHelp);
+    help->addAction(tr("&Search syntax"), QKeySequence("Ctrl+Shift+F"), this, &MainWindow::showSearchHelp);
     help->addAction(tr("Check for &updates…"), this, [this] { m_updates->checkNow(); });
     help->addAction(tr("&About qTLF"), this, [this] {
         AboutDialog(m_rules.dir, m_db->path(), this).exec();
@@ -982,10 +1000,7 @@ void MainWindow::updateContestClock()
 
 void MainWindow::showHelp()
 {
-    QMessageBox box(this);
-    box.setWindowTitle(tr("qTLF — keys and commands"));
-    box.setTextFormat(Qt::RichText);
-    box.setText(tr(
+    const QString html = tr(
         "<h3>Entry line</h3>"
         "<table cellspacing=4>"
         "<tr><td><b>TAB</b></td><td>Call ⇄ %1 (pre-filled from the log, then call_exchange or cty.dat)</td></tr>"
@@ -1027,10 +1042,6 @@ void MainWindow::showHelp()
         "<tr><td><b>:adif</b></td><td>export ADIF</td></tr>"
         "<tr><td><b>:score</b>, <b>:cfg</b>, <b>:reload</b>, <b>:open</b>, <b>:quit</b></td><td></td></tr>"
         "</table>"
-        "<h3>Search syntax</h3>"
-        "<p>Words match any field. <code>call:HA*</code> <code>band:40</code> <code>freq&gt;7020</code> "
-        "<code>time&gt;=06:30</code> <code>date=2026-11-01</code> <code>exch:YT7MM</code> <code>comment:check</code> "
-        "<code>tagged</code> <code>is:dupe</code> <code>is:invalid</code>; prefix with <code>-</code> to exclude.</p>"
         "<p>Edit any cell of the log by double-clicking it. Click 🗑 to delete a QSO.</p>")
                     .arg(m_rules.exchRcvdLabel.toHtmlEscaped())
                 + tr("<h3>Network (several stations)</h3>"
@@ -1040,9 +1051,32 @@ void MainWindow::showHelp()
                      "<tr><td><b>Ctrl+Shift+N</b></td><td>Network window: stations, frequencies, chat</td></tr>"
                      "<tr><td><b>station:RUN</b></td><td>search: QSOs logged by the station RUN</td></tr>"
                      "</table>"
-                     "<p>Configuration › Network. Every station opens the same contest (rules, date, callsign).</p>"));
-    box.exec();
-    m_entry->focusCall();
+                     "<p>Configuration › Network. Every station opens the same contest (rules, date, callsign).</p>")
+        + tr("<h3>Search the log</h3><p><b>Ctrl+F</b>: search field. <b>Ctrl+Shift+F</b> or the <b>?</b> button "
+             "next to <b>Find</b>: search syntax.</p>");
+    if (!m_keysHelp) {
+        m_keysHelp = new HelpWindow(tr("qTLF — keys and commands"), html, QSize(760, 820), this);
+        m_keysHelp->setAttribute(Qt::WA_DeleteOnClose);
+        connect(m_keysHelp, &QDialog::finished, this, [this] { m_entry->focusCall(); });
+    } else {
+        m_keysHelp->setHtml(html);              // contest changed: label of the exchange
+    }
+    m_keysHelp->show();
+    m_keysHelp->raise();
+    m_keysHelp->activateWindow();
+}
+
+void MainWindow::showSearchHelp()
+{
+    if (!m_searchHelp) {
+        m_searchHelp = new HelpWindow(tr("qTLF — search syntax"), SearchHelp::html(), QSize(760, 820), this);
+        m_searchHelp->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    m_searchHelp->show();
+    m_searchHelp->raise();
+    // the help stays open beside the log: the cursor goes (back) to the search field
+    activateWindow();
+    m_search->setFocus();
 }
 
 // ===================================================================== TRX control
@@ -1156,10 +1190,32 @@ void MainWindow::updateCompletions()
         calls << qsos.at(i).call.trimmed().toUpper();
         exchs << qsos.at(i).exchRcvd.trimmed().toUpper();
     }
-    calls << m_callDb.calls();
-    calls.removeAll(QString());
-    calls.removeDuplicates();                  // keeps the first one: log before file
-    m_entry->setCallCompletion(calls);
+    // Call drop-down (call_completion): "log" = calls of the log with their worked bands,
+    // "all" = calls of the log then of call_exchange, "none" = no list
+    if (m_rules.callCompletion == "none") {
+        m_entry->setCallCompletion({});
+    } else if (m_rules.callCompletion == "all") {
+        calls << m_callDb.calls();
+        calls.removeAll(QString());
+        calls.removeDuplicates();              // keeps the first one: log before file
+        m_entry->setCallCompletion(calls);
+    } else {
+        calls.removeAll(QString());
+        calls.removeDuplicates();
+        QHash<QString, QSet<QString>> worked;  // station (F5ABC = F5ABC/P) -> bands
+        for (const Qso &q : qsos)
+            worked[QsoChecks::stationCall(q.call.trimmed().toUpper())].insert(q.band);
+        QStringList labels;
+        for (const QString &c : calls) {
+            const QSet<QString> &b = worked.value(QsoChecks::stationCall(c));
+            QStringList inOrder;               // bands in the order of the contest
+            for (const BandDef &bd : m_rules.bands)
+                if (b.contains(bd.name))
+                    inOrder << bd.name;
+            labels << (inOrder.isEmpty() ? c : c + "    " + inOrder.join(' '));
+        }
+        m_entry->setCallCompletion(calls, labels);
+    }
     if (m_rules.exchRcvdCompletion) {
         exchs << m_callDb.exchangeValues();
         exchs.removeAll(QString());

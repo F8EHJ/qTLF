@@ -8,6 +8,7 @@
 #include "SerialPort.h"
 #include "UpdateCheck.h"
 #include "Lan.h"
+#include "DialogFit.h"
 #include "RemoteSync.h"
 #include <QGroupBox>
 #include "Trx.h"
@@ -43,7 +44,6 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
     : QDialog(parent)
 {
     setWindowTitle(tr("qTLF configuration"));
-    resize(640, 520);
     QSettings s;
     const CwConfig cw = CwConfig::load();
     auto *lay = new QVBoxLayout(this);
@@ -453,6 +453,13 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
     ini->setEnabled(false);
     lay->addWidget(ini);
 
+    // small screens: every page scrolls, the window fits on the screen
+    DialogFit::scrollTabs(tabs);
+    int pageHeight = 0;
+    for (int i = 0; i < tabs->count(); ++i)
+        if (auto *sa = qobject_cast<QScrollArea *>(tabs->widget(i)); sa && sa->widget())
+            pageHeight = qMax(pageHeight, sa->widget()->sizeHint().height());
+
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -461,6 +468,7 @@ SettingsDialog::SettingsDialog(QWidget *parent, int initialTab, const ContestRul
     tabs->setCurrentIndex(initialTab);
     updateKeyerFields();
     updateTrxFields();
+    DialogFit::fit(this, QSize(680, qMax(520, pageHeight + 130)));
 }
 
 void SettingsDialog::updateKeyerFields()

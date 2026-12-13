@@ -1,5 +1,7 @@
 #include "ContestSelectDialog.h"
 #include "TableStyle.h"
+#include "DialogFit.h"
+#include <QScrollArea>
 
 #include "Translations.h"
 #include "CwConfig.h"
@@ -32,7 +34,6 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     : QDialog(parent), m_db(db)
 {
     setWindowTitle(tr("qTLF — Select contest"));
-    resize(760, 460);
     QStringList errors;
     m_rules = ContestRules::discover(rulesRoot, &errors);
 
@@ -69,14 +70,22 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     m_tabs->addTab(openPage, tr("Open existing contest"));
 
     // ---- new contest
+    // the form scrolls (many Cabrillo fields on a small screen); the buttons stay at the bottom
     auto *newPage = new QWidget;
-    auto *nl = new QVBoxLayout(newPage);
+    auto *pageLay = new QVBoxLayout(newPage);
+    auto *newContent = new QWidget;
+    auto *nl = new QVBoxLayout(newContent);
+    nl->setContentsMargins(0, 0, 0, 0);
     auto *form = new QFormLayout;
     m_rulesCombo = new QComboBox(newPage);
+    m_rulesCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_rulesCombo->setMinimumContentsLength(24);     // long contest names do not widen the window
     for (const ContestRules &r : m_rules)
         m_rulesCombo->addItem(QString("%1  (%2)").arg(r.name, r.id), r.id);
     m_rulesInfo = new QLabel(newPage);
     m_rulesInfo->setWordWrap(true);
+    m_rulesInfo->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    DialogFit::heightFollowsWidth(m_rulesInfo);
     m_rulesInfo->setTextInteractionFlags(Qt::TextBrowserInteraction);
     m_rulesInfo->setOpenExternalLinks(true);
     m_date = new QDateEdit(QDate::currentDate(), newPage);
@@ -98,7 +107,7 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     form->addRow(tr("Contest date"), m_date);
     // periods of the contest with their week days, and the start-day hint (schedule.start_weekday)
     m_schedule = new QLabel(newPage);
-    m_schedule->setWordWrap(false);            // one line per period: the dialog grows with the lines
+    m_schedule->setWordWrap(false);            // one line per period (the page scrolls)
     m_schedule->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     m_schedule->setTextFormat(Qt::RichText);
     form->addRow(QString(), m_schedule);
@@ -132,6 +141,8 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     auto *nb = new QHBoxLayout;
     auto *rulesDir = new QLabel(tr("Rules folder: %1").arg(rulesRoot), newPage);
     rulesDir->setEnabled(false);
+    rulesDir->setToolTip(rulesRoot);
+    rulesDir->setMinimumWidth(40);             // a long path does not widen the window (clipped, full path in the tooltip)
     // the contest folders are not part of qTLF: their folder can be chosen here (no contest needed)
     auto *pickRules = new QPushButton(tr("Rules folder…"), newPage);
     pickRules->setAutoDefault(false);
@@ -146,11 +157,11 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
     });
     auto *create = new QPushButton(tr("Create && open"), newPage);
     connect(create, &QPushButton::clicked, this, &ContestSelectDialog::createContest);
-    nb->addWidget(rulesDir);
+    nb->addWidget(rulesDir, 1);
     nb->addWidget(pickRules);
-    nb->addStretch();
     nb->addWidget(create);
-    nl->addLayout(nb);
+    pageLay->addWidget(DialogFit::scroll(newContent), 1);
+    pageLay->addLayout(nb);
     m_tabs->addTab(newPage, tr("New contest"));
 
     connect(m_rulesCombo, &QComboBox::currentIndexChanged, this, &ContestSelectDialog::onRulesChanged);
@@ -171,6 +182,8 @@ ContestSelectDialog::ContestSelectDialog(Database *db, const QString &rulesRoot,
         m_table->setFocus();
     else
         m_call->setFocus();
+    // as high as the new-contest form needs, never more than the screen (then: scroll bar)
+    DialogFit::fit(this, QSize(820, qMax(520, newContent->sizeHint().height() + 170)));
 }
 
 const ContestRules *ContestSelectDialog::currentRules() const
@@ -212,6 +225,7 @@ void ContestSelectDialog::onRulesChanged()
     if (!r->url.isEmpty())
         info += QString("<br><a href=\"%1\">%1</a>").arg(r->url.toHtmlEscaped());
     m_rulesInfo->setText(info);
+    DialogFit::updateHeight(m_rulesInfo);       // other contest, same width: new height now
     m_fields->setFields(r->cabrilloFields);
     m_date->setDate(r->nextDefaultDate(QDate::currentDate()));
     m_name->setText(QString("%1 %2").arg(r->shortName).arg(m_date->date().year()));
@@ -287,12 +301,7 @@ void ContestSelectDialog::updateSchedule()
     doc.setDefaultFont(m_schedule->font());
     doc.setDocumentMargin(0);
     doc.setHtml(html);
-    m_schedule->setFixedHeight(int(std::ceil(doc.size().height())) + 6);
-    if (layout()) {
-        layout()->activate();
-        if (height() < minimumSizeHint().height())
-            resize(width(), minimumSizeHint().height());
-    }
+    m_schedule->setFixedHeight(int(std::ceil(doc.size().height())) + 6);   // the page scrolls if needed
 }
 
 void ContestSelectDialog::openSelected()

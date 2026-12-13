@@ -150,6 +150,9 @@ Strict JSON: no comments, no trailing comma.
     }
   },
 
+  "call_completion": "log",                  drop-down list of the Call field, see C.1b:
+                                             "log" (default) | "all" | "none"
+
   "dupe": "band",                            "band" (default) | "band_mode" | "contest" | "none"
 
   "band_change": { "min_minutes": 10 },      optional: minimum time on a band, counted from the
@@ -232,8 +235,12 @@ C.1b  Drop-down lists and pre-fill (done by qTLF)
 The lists show the lines CONTAINING what is typed, in this order, without duplicates.
 The suffixes /P /M /MM /AM /QRP are ignored to recognise a station.
 
-  Call list               1. callsigns of the contest log   2. call column of call_exchange
-                          (always active)
+  Call list               "call_completion" (top-level key, write it in every contest.json):
+                            "log"  (default) callsigns of the contest log only, newest first,
+                                   each shown with its worked bands ("F5ABC   80m 40m");
+                                   choosing a line inserts the callsign only
+                            "all"  1. callsigns of the contest log   2. call column of call_exchange
+                            "none" no list
   Exchange list           1. exchanges of the contest log   2. exchange_field column of call_exchange
                           ("completion": true; false by default - useless for numbers)
   Pre-fill of the         1. last QSO with this station in the contest log
@@ -377,13 +384,16 @@ Global object available: contest
   contest.qsoCount       number of QSOs
   contest.currentBand    band chosen on the entry line
   contest.entryCall      callsign being typed ("" if empty)
+  contest.entryExch      exchange received being typed ("" if empty): typed, pre-filled,
+                         chosen in the list or cleared; signal entryChanged() like entryCall
   contest.callInfo       { call, known (present in call_exchange), <ALL the fields of the line>,
                            cty: {valid, cont, country, prefix, cqz, ituz},
                            workedBands: [...], dupe: bool }
   contest.myCty          {valid, cont, country, prefix, cqz, ituz}
   contest.ctyLoaded      bool - false if cty.dat is missing: show a warning
                          (e.g. "cty.dat not loaded - Contest > Update data files (Ctrl+U)")
-  signals: updated() (after each computation), currentBandChanged(), entryChanged()
+  signals: updated() (after each computation), currentBandChanged(),
+           entryChanged() (while the callsign or the exchange is typed)
 
 Layout rules:
 - Root: Rectangle { color: pal.window ; implicitWidth ~260-340 ; implicitHeight }
@@ -487,6 +497,7 @@ D. CHECK BEFORE ANSWERING
 [ ] Unless deleted in part A: "rate" entry in "windows" (standard Rate.qml, not rewritten) and
     the rules link in the Score window (rulesUrl = the "url" of contest.json).
 [ ] The CSV file is called call_exchange.csv ("call_exchange" block); separator ";".
+[ ] "call_completion" written ("log" unless part A asks for the call_exchange callsigns: "all");
 [ ] "prefill" and "completion" chosen according to C.1b; "cqz" / "ituz" / "cont" -> country_file
     present with the url https://www.country-files.com/cty/cty.dat.
 [ ] Script and windows also work without cty.dat (ctyLoaded false).

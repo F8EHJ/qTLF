@@ -44,6 +44,7 @@ back to the contest list.
     "modes":     ["CW"],         // §1.2
     "bands":     [ … ],          // §1.2
     "exchange":  { … },          // §1.3
+    "call_completion": "log",    // §1.3c
     "dupe":      "band",         // §1.4
     "band_change": { … },        // §1.4b
     "call_exchange": { … },      // §1.5  CSV
@@ -159,7 +160,7 @@ The lists show every line **containing** what is typed, in this order, without d
 
 | What | Source 1 | Source 2 | Setting |
 |---|---|---|---|
-| **Call** drop-down | calls of the log of the contest (newest first) | column `call` of `call_exchange` | always on |
+| **Call** drop-down | calls of the log of the contest (newest first) | column `call` of `call_exchange` (`"all"` only) | `"call_completion"` (§1.3c, default `"log"`) |
 | **Exchange received** drop-down | exchanges of the log of the contest | column `exchange_field` of `call_exchange` | `"completion": true` (default `false`: useless for numbers) |
 | **Exchange received** pre-fill (TAB or ENTER from Call, field empty) | newest QSO with this station in the log of the contest | `"prefill"`: `"call_exchange"` → column `exchange_field` of `call_exchange`; `"cqz"`, `"ituz"`, `"cont"`, `"dxcc"`, `"country"` → that field of cty.dat (§1.6) | `"prefill"` (default `"call_exchange"` if the file exists, else `"none"`) |
 
@@ -168,6 +169,21 @@ The lists show every line **containing** what is typed, in this order, without d
 * `"prefill": "cqz"` (CQ WW…), `"ituz"` (IARU HF…), `"cont"` need a `country_file`.
 * In a list, ↓ then ENTER takes a line and continues like ENTER in the field; ENTER without choosing
   a line closes the list and acts on what is typed. TAB, ESC, +, PgUp/PgDn work as in the field.
+
+### 1.3c `call_completion` — drop-down list of the Call field
+
+```json
+"call_completion": "log"
+```
+
+| Value | List |
+|---|---|
+| `"log"` (default, also when the key is absent) | Calls of the log of this contest only, newest first, each with its **worked bands** in the order of `bands` (`F5ABC    80m 40m`). F5ABC/P counts as F5ABC. |
+| `"all"` | Calls of the log first (newest first), then the column `call` of `call_exchange`, without duplicates. |
+| `"none"` | No list. |
+
+Choosing a line inserts the call only. Another value stops the loading of the contest with a message.
+The `call_exchange` file is still used for the pre-fill, `contest.callInfo` and the exchange list.
 
 ### 1.4 `dupe`
 
@@ -385,12 +401,13 @@ Windows menu. The QML receives one object, **`contest`**:
 | `contest.qsoCount` | Number of QSOs. |
 | `contest.currentBand` | Band selected on the entry line. |
 | `contest.entryCall` | Call being typed (`""` if empty). |
+| `contest.entryExch` | Exchange received being typed (`""` if empty): typed, pre-filled, chosen in the list or cleared. |
 | `contest.callInfo` | `{ call, known, <all call_exchange fields>, cty: { valid, cont, country, prefix, cqz, ituz }, workedBands: [...], dupe }` |
 | `contest.myCty` | My call in cty.dat. |
 | `contest.ctyLoaded` | Country file loaded. |
 | signal `updated()` | After every recomputation. |
 | signal `currentBandChanged()` | Band changed. |
-| signal `entryChanged()` | While the call is typed. |
+| signal `entryChanged()` | While the call or the exchange received is typed. |
 
 Use `import QtQuick` / `QtQuick.Layouts` and `SystemPalette` (light/dark theme). Docks can be
 narrow (min. 220 px): keep layouts flexible.
